@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\HomepageSectionType;
 use App\Support\Locales;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,7 +11,7 @@ use Spatie\Activitylog\Support\LogOptions;
 
 /**
  * @property int $id
- * @property string $type
+ * @property HomepageSectionType $type
  * @property array<string, string|null>|null $title
  * @property int|null $category_id
  * @property array<string, mixed>|null $settings
@@ -26,6 +27,7 @@ class HomepageSection extends Model
     protected function casts(): array
     {
         return [
+            'type' => HomepageSectionType::class,
             'title' => 'array',
             'settings' => 'array',
             'sort_order' => 'integer',

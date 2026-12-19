@@ -32,4 +32,17 @@ class Locales
     {
         return self::isValid($locale) ? (string) $locale : self::default();
     }
+
+    public static function name(string $locale): string
+    {
+        return (string) config("news.locale_names.{$locale}", $locale);
+    }
+
+    /**
+     * BCP 47 language tag, e.g. "bn-BD".
+     */
+    public static function language(string $locale): string
+    {
+        return (string) config("news.locale_languages.{$locale}", $locale);
+    }
 }

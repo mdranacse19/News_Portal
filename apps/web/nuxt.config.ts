@@ -15,6 +15,8 @@ export default defineNuxtConfig({
     runtimeConfig: {
         // Server-side only: lets SSR reach Laravel over the internal network.
         apiBaseServer: '',
+        // Server-side only: sent as X-Server-Key so SSR is not rate limited per IP.
+        apiServerKey: '',
         public: {
             apiBase: 'http://localhost:8000/api/v1',
             siteUrl: 'http://localhost:3000',

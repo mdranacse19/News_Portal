@@ -24,6 +24,12 @@ return [
         'en' => 'English',
     ],
 
+    // BCP 47 tags for hreflang / og:locale (must match the Nuxt i18n config).
+    'locale_languages' => [
+        'bn' => 'bn-BD',
+        'en' => 'en-US',
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Public site
@@ -65,11 +71,24 @@ return [
     */
 
     'cache' => [
+        // Server-side payload cache (needs a taggable store such as Redis; 0 disables).
         'ttl' => (int) env('PUBLIC_API_CACHE_TTL', 300),
         'prefix' => 'public-api',
+
+        // Cache-Control sent to browsers (max_age) and CDNs / Nuxt (s_maxage).
+        'browser_ttl' => (int) env('PUBLIC_API_BROWSER_TTL', 60),
+        'shared_ttl' => (int) env('PUBLIC_API_SHARED_TTL', 300),
     ],
 
     'api_rate_limit' => (int) env('PUBLIC_API_RATE_LIMIT', 300),
+
+    // Sent by Nuxt SSR as X-Server-Key so server-side rendering is not rate limited per IP.
+    'api_server_key' => (string) env('PUBLIC_API_SERVER_KEY', ''),
+
+    'contact_rate_limit' => [
+        'per_minute' => (int) env('CONTACT_RATE_PER_MINUTE', 3),
+        'per_day' => (int) env('CONTACT_RATE_PER_DAY', 20),
+    ],
 
     /*
     |--------------------------------------------------------------------------

@@ -118,21 +118,21 @@
 
 **Goal:** Versioned `/api/v1` with Redis cache/purge and SEO payloads.
 
-- [ ] **P3.1** API route group `/api/v1` + CORS / Sanctum SPA config for Nuxt origin
-- [ ] **P3.2** `GET /locales`
-- [ ] **P3.3** `GET /home` (breaking, featured, latest, popular, sections, banners)
-- [ ] **P3.4** `GET /categories` + `GET /categories/{slug}`
-- [ ] **P3.5** `GET /articles` (filters, pagination) + `GET /articles/{slug}` (related)
-- [ ] **P3.6** `GET /search?q=`
-- [ ] **P3.7** `GET /galleries` + `GET /galleries/{slug}`
-- [ ] **P3.8** `GET /authors/{slug}`
-- [ ] **P3.9** `POST /contact` (validation + rate limit)
-- [ ] **P3.10** `GET /ads/{placement}`
-- [ ] **P3.11** SEO payload on responses (`title`, `description`, `og`, `canonical`, `hreflang`)
-- [ ] **P3.12** Redis tagged cache (home / article / category)
-- [ ] **P3.13** Cache purge on publish/update/delete
-- [ ] **P3.14** API resource transformers / consistent JSON shape
-- [ ] **P3.15** Feature tests for public endpoints
+- [x] **P3.1** API route group `/api/v1` + CORS / Sanctum SPA config for Nuxt origin
+- [x] **P3.2** `GET /locales`
+- [x] **P3.3** `GET /home` (breaking, featured, latest, popular, sections, banners)
+- [x] **P3.4** `GET /categories` + `GET /categories/{slug}`
+- [x] **P3.5** `GET /articles` (filters, pagination) + `GET /articles/{slug}` (related)
+- [x] **P3.6** `GET /search?q=`
+- [x] **P3.7** `GET /galleries` + `GET /galleries/{slug}`
+- [x] **P3.8** `GET /authors/{slug}`
+- [x] **P3.9** `POST /contact` (validation + rate limit)
+- [x] **P3.10** `GET /ads/{placement}`
+- [x] **P3.11** SEO payload on responses (`title`, `description`, `og`, `canonical`, `hreflang`)
+- [x] **P3.12** Redis tagged cache (home / article / category)
+- [x] **P3.13** Cache purge on publish/update/delete
+- [x] **P3.14** API resource transformers / consistent JSON shape
+- [x] **P3.15** Feature tests for public endpoints
 
 **Exit criteria:** Nuxt can fetch home + article with cache headers.
 

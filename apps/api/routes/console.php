@@ -10,6 +10,9 @@ Artisan::command('inspire', function () {
 
 Schedule::command('articles:publish-scheduled')->everyMinute()->withoutOverlapping();
 
+// Redis keeps an index per cache tag; drop entries for keys that already expired.
+Schedule::command('cache:prune-stale-tags')->hourly();
+
 if (config('developer.backup.daily')) {
     Schedule::command('backup:run', ['--only-db', '--disable-notifications'])
         ->dailyAt((string) config('developer.backup.daily_at', '02:00'))
