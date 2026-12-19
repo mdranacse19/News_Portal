@@ -1,6 +1,12 @@
 import type { Directive } from 'vue';
 import type { Auth, ContentSettings } from '@/types/auth';
 
+export type SharedNavCounts = {
+    review: number;
+    breaking: number;
+    unreadMessages: number;
+};
+
 // Extend ImportMeta interface for Vite...
 declare module 'vite/client' {
     interface ImportMetaEnv {
@@ -20,6 +26,7 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             content: ContentSettings;
+            navCounts?: SharedNavCounts;
             sidebarOpen: boolean;
             [key: string]: unknown;
         };

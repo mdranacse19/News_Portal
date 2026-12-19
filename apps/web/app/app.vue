@@ -4,9 +4,37 @@ const localeHead = useLocaleHead({ dir: true, lang: true, seo: false });
 const { t, locale } = useI18n();
 const localePath = useLocalePath();
 const absolute = useSiteUrl();
+const site = useSite();
+
+const HEX_RE = /^#[0-9A-Fa-f]{6}$/;
+
+function safeHex(color: string | undefined, fallback: string): string {
+    return color && HEX_RE.test(color) ? color : fallback;
+}
+
+const theme = computed(() => site.value?.appearance?.theme);
+const brandColor = computed(() => safeHex(theme.value?.brand_color, '#b80000'));
+const siteName = computed(() => theme.value?.site_name?.[locale.value] || t('site.name'));
+const siteLogo = computed(() => theme.value?.logo_light_url || absolute('/favicon.svg'));
+
+const themeCss = computed(() => {
+    if (!theme.value) {
+        return '';
+    }
+
+    const brand = safeHex(theme.value.brand_color, '#b80000');
+    const dark = safeHex(theme.value.brand_dark_color, '#8a0000');
+    const tint = safeHex(theme.value.brand_tint_color, '#fbeaea');
+    const night = safeHex(theme.value.footer_bg_color, '#0f1113');
+
+    return `:root{--color-brand:${brand};--color-brand-dark:${dark};--color-brand-tint:${tint};--color-night:${night};}`;
+});
 
 useHead(() => ({
     htmlAttrs: localeHead.value.htmlAttrs,
+    meta: [{ key: 'theme-color', name: 'theme-color', content: brandColor.value }],
+    link: theme.value?.favicon_url ? [{ key: 'site-favicon', rel: 'icon', href: theme.value.favicon_url }] : [],
+    style: themeCss.value ? [{ key: 'appearance-tokens', innerHTML: themeCss.value }] : [],
 }));
 
 useJsonLd(
@@ -14,7 +42,7 @@ useJsonLd(
         {
             '@context': 'https://schema.org',
             '@type': 'WebSite',
-            name: t('site.name'),
+            name: siteName.value,
             url: absolute(localePath('/')),
             inLanguage: locale.value === 'bn' ? 'bn-BD' : 'en-US',
             potentialAction: {
@@ -26,9 +54,9 @@ useJsonLd(
         {
             '@context': 'https://schema.org',
             '@type': 'NewsMediaOrganization',
-            name: t('site.name'),
+            name: siteName.value,
             url: absolute('/'),
-            logo: absolute('/favicon.svg'),
+            logo: siteLogo.value,
         },
     ],
     'json-ld-site',
@@ -36,7 +64,7 @@ useJsonLd(
 </script>
 
 <template>
-    <NuxtLoadingIndicator color="#b80000" :height="3" />
+    <NuxtLoadingIndicator :color="brandColor" :height="3" />
     <NuxtLayout>
         <NuxtPage />
     </NuxtLayout>

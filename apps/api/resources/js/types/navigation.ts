@@ -14,6 +14,8 @@ export type NavItem = {
     /** Shown when the user holds any of these permissions. */
     permission?: string | string[];
     developerOnly?: boolean;
+    badge?: number | string | null;
+    badgeTone?: 'default' | 'live' | 'warning';
 };
 
 export type NavGroup = {

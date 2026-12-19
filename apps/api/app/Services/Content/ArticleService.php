@@ -7,6 +7,7 @@ use App\Enums\VideoProvider;
 use App\Models\Article;
 use App\Models\ArticleRevision;
 use App\Models\ArticleTranslation;
+use App\Models\BreakingNews;
 use App\Models\Tag;
 use App\Models\User;
 use App\Support\Locales;
@@ -49,6 +50,9 @@ class ArticleService
 
             if ($actor->can('article_feature')) {
                 $article->is_featured = (bool) ($data['is_featured'] ?? false);
+            }
+
+            if ($actor->can('article_feature') || $actor->can('breaking_news_update')) {
                 $article->is_breaking = (bool) ($data['is_breaking'] ?? false);
             }
 
@@ -65,6 +69,7 @@ class ArticleService
             $article->syncTranslations($this->cleanTranslations($translations), 'title');
             $article->reading_time = $this->readingTime($article->load('translations'));
             $article->saveQuietly();
+            $this->syncBreakingRecord($article, $actor);
 
             $article->tags()->sync([
                 ...array_map('intval', (array) ($data['tag_ids'] ?? [])),
@@ -96,7 +101,7 @@ class ArticleService
         };
     }
 
-    public const BULK_ACTIONS = ['publish', 'unpublish', 'feature', 'unfeature', 'category', 'delete'];
+    public const BULK_ACTIONS = ['publish', 'unpublish', 'feature', 'unfeature', 'breaking', 'unbreaking', 'category', 'delete'];
 
     /**
      * Apply a list action to many articles. Articles the actor may not touch,
@@ -156,6 +161,14 @@ class ArticleService
                 $article->is_featured = $action === 'feature';
                 break;
 
+            case 'breaking':
+            case 'unbreaking':
+                if (! $actor->can('article_feature') && ! $actor->can('breaking_news_update')) {
+                    return false;
+                }
+                $article->is_breaking = $action === 'breaking';
+                break;
+
             case 'category':
                 if ($categoryId === null) {
                     return false;
@@ -168,8 +181,52 @@ class ArticleService
         }
 
         $article->updated_by = $actor->id;
+        $saved = $article->save();
 
-        return $article->save();
+        if ($saved && in_array($action, ['breaking', 'unbreaking', 'unpublish'], true)) {
+            $this->syncBreakingRecord($article, $actor);
+        }
+
+        return $saved;
+    }
+
+    /**
+     * Keep any managed BreakingNews row aligned with the article's `is_breaking` flag.
+     */
+    private function syncBreakingRecord(Article $article, User $actor): void
+    {
+        $existing = BreakingNews::query()->where('article_id', $article->id)->first();
+
+        if (! $article->is_breaking || ! $article->isPublished()) {
+            if ($existing !== null && $existing->is_active) {
+                $existing->update(['is_active' => false, 'updated_by' => $actor->id]);
+            }
+
+            return;
+        }
+
+        if ($existing === null) {
+            BreakingNews::query()->create([
+                'article_id' => $article->id,
+                'severity' => 'breaking',
+                'is_active' => true,
+                'sort_order' => (int) BreakingNews::query()->min('sort_order') - 1,
+                'starts_at' => now(),
+                'created_by' => $actor->id,
+                'updated_by' => $actor->id,
+            ]);
+
+            return;
+        }
+
+        if (! $existing->is_active || $existing->isExpired()) {
+            $existing->update([
+                'is_active' => true,
+                'starts_at' => now(),
+                'expires_at' => now()->addHours(12),
+                'updated_by' => $actor->id,
+            ]);
+        }
     }
 
     /**

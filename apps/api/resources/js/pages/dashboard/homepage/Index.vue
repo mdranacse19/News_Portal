@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Head, router, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { Palette } from '@lucide/vue';
 import Button from 'primevue/button';
 import Column from 'primevue/column';
 import DataTable from 'primevue/datatable';
@@ -9,7 +10,6 @@ import InputNumber from 'primevue/inputnumber';
 import InputText from 'primevue/inputtext';
 import Message from 'primevue/message';
 import Select from 'primevue/select';
-import SelectButton from 'primevue/selectbutton';
 import Tag from 'primevue/tag';
 import ToggleSwitch from 'primevue/toggleswitch';
 import { useConfirm } from 'primevue/useconfirm';
@@ -18,6 +18,7 @@ import FormField from '@/components/content/FormField.vue';
 import Heading from '@/components/Heading.vue';
 import { hasPermission } from '@/lib/authorization';
 import { dashboard } from '@/routes';
+import { index as appearanceIndex } from '@/routes/appearance';
 import { index } from '@/routes/homepage';
 import sections from '@/routes/homepage/sections';
 import type { Option } from '@/types/content';
@@ -40,21 +41,33 @@ type Section = {
     category: string | null;
     limit: number;
     layout: string;
+    tone?: string;
     is_active: boolean;
 };
 
-const props = defineProps<{
-    sections: Section[];
-    types: Option<string>[];
-    layouts: Option<string>[];
-    categories: Option[];
-}>();
+const props = withDefaults(
+    defineProps<{
+        sections: Section[];
+        types: Option<string>[];
+        layouts: Option<string>[];
+        tones?: Option<string>[];
+        categories: Option[];
+    }>(),
+    {
+        tones: () => [
+            { value: 'flat', label: 'Paper (Default)' },
+            { value: 'tinted', label: 'Soft Wash' },
+            { value: 'dark', label: 'Dark Broadcast' },
+        ],
+    },
+);
 
 const page = usePage();
 const confirm = useConfirm();
 const locales = computed(() => page.props.content.locales);
 const localeNames = computed(() => page.props.content.localeNames);
 const canEdit = computed(() => hasPermission('homepage_section_update'));
+const canAppearance = computed(() => hasPermission('appearance_access'));
 
 const rows = ref<Section[]>([...props.sections]);
 watch(
@@ -74,6 +87,7 @@ function blank() {
         ),
         limit: 6,
         layout: 'grid',
+        tone: 'flat',
         is_active: true,
     };
 }
@@ -96,6 +110,7 @@ function openEdit(section: Section): void {
         title: { ...section.title },
         limit: section.limit,
         layout: section.layout,
+        tone: section.tone ?? 'flat',
         is_active: section.is_active,
     });
     form.reset();
@@ -125,6 +140,7 @@ function toggle(section: Section, isActive: boolean): void {
             title: section.title,
             limit: section.limit,
             layout: section.layout,
+            tone: section.tone ?? 'flat',
             is_active: isActive,
         },
         { preserveScroll: true },
@@ -162,6 +178,10 @@ function heading(section: Section): string {
     );
 }
 
+function layoutLabel(value: string): string {
+    return props.layouts.find((l) => l.value === value)?.label ?? value;
+}
+
 function error(key: string): string | undefined {
     return (form.errors as Record<string, string | undefined>)[key];
 }
@@ -174,20 +194,31 @@ function error(key: string): string | undefined {
         <div class="flex flex-wrap items-start justify-between gap-4">
             <Heading
                 title="Homepage sections"
-                description="Rows shown below the lead story, in this order. Drag to reorder."
+                description="Compose modular editorial rows below the hero showcase. Drag rows to reorder."
             />
-            <Button
-                v-if="canEdit"
-                label="Add section"
-                icon="pi pi-plus"
-                size="small"
-                @click="openCreate"
-            />
+            <div class="flex flex-wrap items-center gap-2">
+                <Link
+                    v-if="canAppearance"
+                    :href="appearanceIndex()"
+                    class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold transition hover:bg-muted"
+                >
+                    <Palette class="size-3.5 text-muted-foreground" />
+                    <span>Hero &amp; Theme Studio</span>
+                </Link>
+                <Button
+                    v-if="canEdit"
+                    label="Add section"
+                    icon="pi pi-plus"
+                    size="small"
+                    @click="openCreate"
+                />
+            </div>
         </div>
 
         <Message severity="info" size="small" variant="simple">
-            The lead story, breaking strip and latest/most-read lists are
-            automatic and always shown first.
+            Above-the-fold Hero layout (Split, Magazine, Slider, Bento), pinned
+            lead story, and Most Read / Latest visibility can be customized in
+            Appearance Studio.
         </Message>
 
         <section class="admin-panel">
@@ -199,8 +230,8 @@ function error(key: string): string | undefined {
                     @row-reorder="onReorder"
                 >
                     <template #empty>
-                        No sections yet — the homepage shows only the automatic
-                        blocks.
+                        No sections yet — the homepage shows only the top hero
+                        and automatic blocks.
                     </template>
                     <Column
                         v-if="canEdit"
@@ -222,11 +253,24 @@ function error(key: string): string | undefined {
                             </div>
                         </template>
                     </Column>
-                    <Column header="Shows" class="w-32">
+                    <Column header="Presentation" class="w-56">
                         <template #body="{ data }">
-                            <span class="text-xs"
-                                >{{ data.limit }} · {{ data.layout }}</span
+                            <div
+                                class="flex flex-wrap items-center gap-1.5 text-xs"
                             >
+                                <span class="font-medium">{{
+                                    layoutLabel(data.layout)
+                                }}</span>
+                                <span class="text-muted-foreground"
+                                    >· {{ data.limit }} items</span
+                                >
+                                <span
+                                    v-if="data.tone && data.tone !== 'flat'"
+                                    class="rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold uppercase"
+                                >
+                                    {{ data.tone }}
+                                </span>
+                            </div>
                         </template>
                     </Column>
                     <Column header="Visible" class="w-28">
@@ -280,7 +324,7 @@ function error(key: string): string | undefined {
             v-model:visible="dialogOpen"
             :header="editing ? 'Edit section' : 'Add section'"
             modal
-            :style="{ width: '34rem' }"
+            :style="{ width: '36rem' }"
             :breakpoints="{ '640px': '95vw' }"
         >
             <form id="section-form" class="space-y-4" @submit.prevent="save">
@@ -331,7 +375,7 @@ function error(key: string): string | undefined {
                         :lang="locale"
                     />
                 </FormField>
-                <div class="grid grid-cols-2 gap-4">
+                <div class="grid gap-4 sm:grid-cols-3">
                     <FormField
                         label="Items"
                         input-id="limit"
@@ -346,13 +390,32 @@ function error(key: string): string | undefined {
                             fluid
                         />
                     </FormField>
-                    <FormField label="Layout" :error="form.errors.layout">
-                        <SelectButton
+                    <FormField
+                        label="Layout"
+                        input-id="layout"
+                        :error="form.errors.layout"
+                    >
+                        <Select
                             v-model="form.layout"
+                            input-id="layout"
                             :options="layouts"
                             option-label="label"
                             option-value="value"
-                            :allow-empty="false"
+                            class="w-full"
+                        />
+                    </FormField>
+                    <FormField
+                        label="Surface tone"
+                        input-id="tone"
+                        :error="error('tone')"
+                    >
+                        <Select
+                            v-model="form.tone"
+                            input-id="tone"
+                            :options="tones"
+                            option-label="label"
+                            option-value="value"
+                            class="w-full"
                         />
                     </FormField>
                 </div>

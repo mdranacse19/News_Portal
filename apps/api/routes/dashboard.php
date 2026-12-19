@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\Dashboard\Appearance\AppearanceController;
 use App\Http\Controllers\Dashboard\Content\ArticleController;
 use App\Http\Controllers\Dashboard\Content\AuthorController;
+use App\Http\Controllers\Dashboard\Content\BreakingNewsController;
 use App\Http\Controllers\Dashboard\Content\CategoryController;
 use App\Http\Controllers\Dashboard\Content\GalleryController;
 use App\Http\Controllers\Dashboard\Content\HomepageSectionController;
@@ -102,6 +104,23 @@ Route::prefix('dashboard')->middleware(['auth', 'verified', 'active', 'second-fa
         Route::post('homepage/sections/reorder', [HomepageSectionController::class, 'reorder'])->name('homepage.sections.reorder');
         Route::put('homepage/sections/{section}', [HomepageSectionController::class, 'update'])->name('homepage.sections.update');
         Route::delete('homepage/sections/{section}', [HomepageSectionController::class, 'destroy'])->name('homepage.sections.destroy');
+    });
+
+    Route::middleware('can:breaking_news_access')->prefix('breaking-news')->name('breaking-news.')->group(function () {
+        Route::get('/', [BreakingNewsController::class, 'index'])->name('index');
+        Route::post('/', [BreakingNewsController::class, 'store'])->name('store');
+        Route::post('reorder', [BreakingNewsController::class, 'reorder'])->name('reorder');
+        Route::put('settings', [BreakingNewsController::class, 'updateSettings'])->name('settings');
+        Route::post('{breakingNews}/toggle', [BreakingNewsController::class, 'toggle'])->name('toggle');
+        Route::put('{breakingNews}', [BreakingNewsController::class, 'update'])->name('update');
+        Route::delete('{breakingNews}', [BreakingNewsController::class, 'destroy'])->name('destroy');
+    });
+
+    Route::middleware('can:appearance_access')->prefix('appearance')->name('appearance.')->group(function () {
+        Route::get('/', [AppearanceController::class, 'index'])->name('index');
+        Route::put('{group}', [AppearanceController::class, 'update'])
+            ->whereIn('group', ['theme', 'navigation', 'homepage', 'breaking'])
+            ->name('update');
     });
 
     // Monetization

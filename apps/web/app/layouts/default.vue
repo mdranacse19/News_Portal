@@ -1,5 +1,24 @@
 <script setup lang="ts">
-const { t } = useI18n();
+import type { ArticleCard } from '~/types/api';
+
+const { t, locale } = useI18n();
+const site = useSite();
+const pageType = usePageType();
+
+const breakingConfig = computed(() => site.value?.appearance?.breaking);
+
+const breakingArticles = computed<ArticleCard[]>(() => {
+    // Homepage renders its own breaking strip directly from the awaited `/home` payload.
+    if (pageType.value === 'home' || breakingConfig.value?.enabled === false) {
+        return [];
+    }
+
+    if ((breakingConfig.value?.placement ?? 'all_pages') === 'home_only') {
+        return [];
+    }
+
+    return site.value?.breaking?.[locale.value] ?? [];
+});
 </script>
 
 <template>
@@ -11,6 +30,12 @@ const { t } = useI18n();
             {{ t('site.skipToContent') }}
         </a>
         <SiteHeader />
+        <NewsBreakingStrip
+            v-if="breakingArticles.length"
+            :articles="breakingArticles"
+            :interval-ms="breakingConfig?.interval_ms ?? 6000"
+            :dismissible="breakingConfig?.dismissible ?? true"
+        />
         <NewsAdSlot placement="header" class="container-news" />
         <main id="main" class="flex-1">
             <slot />

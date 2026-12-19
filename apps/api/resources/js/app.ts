@@ -12,16 +12,37 @@ import AuthLayout from '@/layouts/AuthLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { initializeFlashToast } from '@/lib/flashToast';
 
-// Aura's emerald-500 with white text is only 2.5:1; one step darker passes WCAG AA.
+// Unified Newsroom Crimson brand preset (replaces Aura's default emerald).
 const NewsPreset = definePreset(Aura, {
     semantic: {
+        primary: {
+            50: '#fef2f2',
+            100: '#fee2e2',
+            200: '#fecaca',
+            300: '#fca5a5',
+            400: '#f87171',
+            500: '#dc2626',
+            600: '#b80000',
+            700: '#990000',
+            800: '#7f0000',
+            900: '#660000',
+            950: '#450a0a',
+        },
         colorScheme: {
             light: {
                 primary: {
-                    color: '{primary.700}',
+                    color: '{primary.600}',
                     contrastColor: '#ffffff',
-                    hoverColor: '{primary.800}',
-                    activeColor: '{primary.900}',
+                    hoverColor: '{primary.700}',
+                    activeColor: '{primary.800}',
+                },
+            },
+            dark: {
+                primary: {
+                    color: '{primary.500}',
+                    contrastColor: '#ffffff',
+                    hoverColor: '{primary.400}',
+                    activeColor: '{primary.300}',
                 },
             },
         },
@@ -83,7 +104,7 @@ void createInertiaApp({
         });
     },
     progress: {
-        color: '#4B5563',
+        color: '#b80000',
     },
 });
 

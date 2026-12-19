@@ -9,6 +9,7 @@ use App\Http\Resources\V1\CategoryResource;
 use App\Models\Banner;
 use App\Models\Gallery;
 use App\Models\HomepageSection;
+use App\Support\AppearanceSettings;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -16,8 +17,6 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class HomePage
 {
-    private const BREAKING = 5;
-
     private const FEATURED = 7;
 
     private const LATEST = 12;
@@ -33,6 +32,7 @@ class HomePage
     public function __construct(
         private readonly ArticleFeed $articles,
         private readonly GalleryFeed $galleries,
+        private readonly BreakingNewsFeed $breaking,
     ) {}
 
     /**
@@ -40,19 +40,40 @@ class HomePage
      */
     public function build(string $locale): array
     {
+        $homeConfig = AppearanceSettings::group('homepage');
+        $pinnedId = ! empty($homeConfig['pinned_lead_article_id']) ? (int) $homeConfig['pinned_lead_article_id'] : null;
+
         $featured = $this->articles->query($locale)->where('is_featured', true)->limit(self::FEATURED)->get();
 
+        if ($pinnedId !== null) {
+            $pinned = $featured->firstWhere('id', $pinnedId)
+                ?? $this->articles->query($locale)->whereKey($pinnedId)->first();
+
+            if ($pinned !== null) {
+                $featured = collect([$pinned])
+                    ->concat($featured->reject(fn ($item) => $item->id === $pinned->id))
+                    ->take(self::FEATURED)
+                    ->values();
+            }
+        }
+
+        $featuredKeys = $featured->map(fn ($article): int => (int) $article->id)->all();
+
         return [
-            'breaking' => $this->articles->cards(
-                $this->articles->query($locale)->where('is_breaking', true)->limit(self::BREAKING)->get(),
-            ),
+            'breaking' => $this->breaking->build($locale),
             'featured' => $this->articles->cards($featured),
             'latest' => $this->articles->cards(
-                $this->articles->query($locale)->whereKeyNot($featured->modelKeys())->limit(self::LATEST)->get(),
+                $this->articles->query($locale)->whereKeyNot($featuredKeys)->limit(self::LATEST)->get(),
             ),
             'popular' => $this->articles->cards($this->articles->popular($locale, self::POPULAR)),
             'sections' => $this->sections($locale),
             'banners' => $this->banners($locale),
+            'layout' => [
+                'hero_layout' => (string) ($homeConfig['hero_layout'] ?? 'split'),
+                'show_latest' => (bool) ($homeConfig['show_latest'] ?? true),
+                'show_popular' => (bool) ($homeConfig['show_popular'] ?? true),
+                'show_trending_strip' => (bool) ($homeConfig['show_trending_strip'] ?? false),
+            ],
         ];
     }
 
@@ -115,7 +136,8 @@ class HomePage
             'id' => $section->id,
             'type' => $section->type->value,
             'title' => $section->title[$locale] ?? $category['name'] ?? $section->titleFor($locale),
-            'layout' => $section->settings['layout'] ?? null,
+            'layout' => $section->settings['layout'] ?? 'grid',
+            'tone' => $section->settings['tone'] ?? 'flat',
             'category' => $category,
             'item_type' => $section->type->listsGalleries() ? 'gallery' : 'article',
             'items' => $items,

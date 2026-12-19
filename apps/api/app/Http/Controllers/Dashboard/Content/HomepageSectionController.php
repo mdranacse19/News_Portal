@@ -21,7 +21,9 @@ use Inertia\Response;
  */
 class HomepageSectionController extends Controller
 {
-    public const LAYOUTS = ['grid', 'list'];
+    public const LAYOUTS = ['grid', 'list', 'carousel', 'magazine', 'compact', 'multimedia'];
+
+    public const TONES = ['flat', 'tinted', 'dark'];
 
     public function index(): Response
     {
@@ -41,13 +43,26 @@ class HomepageSectionController extends Controller
                 'category' => $section->category?->translated('name'),
                 'limit' => (int) ($section->settings['limit'] ?? 6),
                 'layout' => $section->settings['layout'] ?? 'grid',
+                'tone' => $section->settings['tone'] ?? 'flat',
                 'is_active' => $section->is_active,
             ]);
 
         return Inertia::render('dashboard/homepage/Index', [
             'sections' => $sections,
             'types' => HomepageSectionType::options(),
-            'layouts' => array_map(fn (string $layout) => ['value' => $layout, 'label' => ucfirst($layout)], self::LAYOUTS),
+            'layouts' => [
+                ['value' => 'grid', 'label' => 'Editorial Grid'],
+                ['value' => 'list', 'label' => 'Headline List'],
+                ['value' => 'magazine', 'label' => 'Magazine Lead + Stack'],
+                ['value' => 'carousel', 'label' => 'Horizontal Slider'],
+                ['value' => 'compact', 'label' => 'Compact Briefing'],
+                ['value' => 'multimedia', 'label' => 'Dark Multimedia Reel'],
+            ],
+            'tones' => [
+                ['value' => 'flat', 'label' => 'Paper (Default)'],
+                ['value' => 'tinted', 'label' => 'Soft Wash'],
+                ['value' => 'dark', 'label' => 'Dark Broadcast'],
+            ],
             'categories' => Category::query()
                 ->active()
                 ->with('translations')
@@ -125,6 +140,7 @@ class HomepageSectionController extends Controller
             'category_id' => ['exclude_unless:type,category', 'required', 'integer', Rule::exists('categories', 'id')],
             'limit' => ['required', 'integer', 'min:1', 'max:20'],
             'layout' => ['required', Rule::in(self::LAYOUTS)],
+            'tone' => ['nullable', Rule::in(self::TONES)],
             'is_active' => ['boolean'],
             'title' => ['nullable', 'array'],
         ];
@@ -136,12 +152,18 @@ class HomepageSectionController extends Controller
         $data = $request->validate($rules);
         $type = HomepageSectionType::from($data['type']);
         $title = array_filter((array) ($data['title'] ?? []), fn (mixed $text) => filled($text));
+        $tone = (string) ($data['tone'] ?? 'flat');
+        $settings = ['limit' => (int) $data['limit'], 'layout' => $data['layout']];
+
+        if ($tone !== 'flat') {
+            $settings['tone'] = $tone;
+        }
 
         return [
             'type' => $type,
             'category_id' => $data['category_id'] ?? null,
             'title' => $title ?: null,
-            'settings' => ['limit' => (int) $data['limit'], 'layout' => $data['layout']],
+            'settings' => $settings,
             'is_active' => $request->boolean('is_active'),
         ];
     }

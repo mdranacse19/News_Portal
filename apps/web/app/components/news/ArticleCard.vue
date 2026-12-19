@@ -16,6 +16,7 @@ const props = withDefaults(
         showSummary?: boolean;
         showCategory?: boolean;
         level?: 2 | 3 | 4;
+        tone?: 'light' | 'dark';
     }>(),
     {
         variant: 'standard',
@@ -23,6 +24,7 @@ const props = withDefaults(
         showSummary: false,
         showCategory: true,
         level: 3,
+        tone: 'light',
     },
 );
 
@@ -76,11 +78,17 @@ const sizes = computed(
         <div class="flex min-w-0 flex-col gap-1.5">
             <p
                 v-if="article.kicker || (showCategory && article.category)"
-                class="text-sm font-semibold text-brand"
+                class="text-sm font-semibold"
+                :class="tone === 'dark' ? 'text-white/80' : 'text-brand'"
+                :style="tone !== 'dark' && !article.kicker && article.category?.color ? { color: article.category.color } : undefined"
             >
                 {{ article.kicker || article.category?.name }}
             </p>
-            <component :is="heading" class="headline text-ink" :class="titleClass">
+            <component
+                :is="heading"
+                class="headline"
+                :class="[titleClass, tone === 'dark' ? 'text-white' : 'text-ink']"
+            >
                 <NuxtLink
                     :to="article.url"
                     class="story-link after:absolute after:inset-0 after:content-['']"
@@ -90,16 +98,23 @@ const sizes = computed(
             </component>
             <p
                 v-if="(showSummary || variant === 'lead') && article.summary"
-                class="text-ink-soft"
-                :class="variant === 'lead' ? 'text-base md:text-lg' : 'text-sm md:text-base'"
+                :class="[
+                    variant === 'lead' ? 'text-base md:text-lg' : 'text-sm md:text-base',
+                    tone === 'dark' ? 'text-white/75' : 'text-ink-soft',
+                ]"
             >
                 {{ article.summary }}
             </p>
-            <p class="flex items-center gap-2 text-xs text-muted md:text-sm">
+            <p
+                class="flex items-center gap-2 text-xs md:text-sm"
+                :class="tone === 'dark' ? 'text-white/60' : 'text-muted'"
+            >
                 <NewsTime :value="article.published_at" />
                 <template v-if="article.is_breaking">
                     <span aria-hidden="true">·</span>
-                    <span class="font-semibold text-brand">{{ $t('home.breaking') }}</span>
+                    <span class="font-semibold" :class="tone === 'dark' ? 'text-red-400' : 'text-brand'">
+                        {{ $t('home.breaking') }}
+                    </span>
                 </template>
             </p>
         </div>

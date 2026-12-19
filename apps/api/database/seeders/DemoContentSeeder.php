@@ -7,6 +7,7 @@ use App\Enums\HomepageSectionType;
 use App\Enums\VideoProvider;
 use App\Models\Article;
 use App\Models\Author;
+use App\Models\BreakingNews;
 use App\Models\Category;
 use App\Models\Gallery;
 use App\Models\HomepageSection;
@@ -218,6 +219,7 @@ class DemoContentSeeder extends Seeder
 
         $this->galleries($media, $editor);
         $this->homepage($categories);
+        $this->breaking($editor);
     }
 
     /**
@@ -375,6 +377,38 @@ class DemoContentSeeder extends Seeder
                 'settings' => ['limit' => $limit, 'layout' => $layout],
                 'sort_order' => $order + 1,
                 'is_active' => true,
+            ]);
+        }
+    }
+
+    private function breaking(?User $editor): void
+    {
+        if (BreakingNews::query()->exists()) {
+            return;
+        }
+
+        $breakingArticles = Article::query()
+            ->published()
+            ->where('is_breaking', true)
+            ->with('translations')
+            ->orderBy('id')
+            ->get();
+
+        foreach ($breakingArticles as $index => $article) {
+            $item = BreakingNews::query()->create([
+                'article_id' => $article->id,
+                'severity' => $index === 0 ? 'urgent' : 'breaking',
+                'is_active' => true,
+                'sort_order' => $index,
+                'starts_at' => now()->subMinutes(15),
+                'expires_at' => now()->addDays(7),
+                'created_by' => $editor?->id,
+                'updated_by' => $editor?->id,
+            ]);
+
+            $item->translations()->createMany([
+                ['locale' => 'bn', 'headline' => (string) $article->translated('title', 'bn')],
+                ['locale' => 'en', 'headline' => (string) $article->translated('title', 'en')],
             ]);
         }
     }

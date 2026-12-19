@@ -2,6 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\ArticleStatus;
+use App\Models\Article;
+use App\Models\BreakingNews;
+use App\Models\ContactMessage;
 use App\Models\User;
 use App\Services\Developer\ImpersonationService;
 use App\Services\RoleService;
@@ -46,7 +50,37 @@ class HandleInertiaRequests extends Middleware
                 'localeNames' => config('news.locale_names'),
                 'frontendUrl' => config('news.frontend_url'),
             ],
+            'navCounts' => fn (): array => $this->navCounts($user),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+        ];
+    }
+
+    /**
+     * @return array{review: int, breaking: int, unreadMessages: int}
+     */
+    private function navCounts(?User $user): array
+    {
+        if ($user === null) {
+            return ['review' => 0, 'breaking' => 0, 'unreadMessages' => 0];
+        }
+
+        $review = $user->can('article_access')
+            ? Article::query()->where('status', ArticleStatus::REVIEW)->count()
+            : 0;
+
+        $breaking = ($user->can('breaking_news_access') || $user->can('article_access'))
+            ? (BreakingNews::query()->live()->whereNull('article_id')->count()
+                + Article::query()->published()->where('is_breaking', true)->count())
+            : 0;
+
+        $unreadMessages = $user->can('contact_message_access')
+            ? ContactMessage::query()->where('status', 'new')->count()
+            : 0;
+
+        return [
+            'review' => $review,
+            'breaking' => $breaking,
+            'unreadMessages' => $unreadMessages,
         ];
     }
 }

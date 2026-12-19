@@ -123,6 +123,16 @@ const bulkActions = computed(() => {
             icon: 'pi pi-star-fill',
             action: 'unfeature',
         });
+        actions.push({
+            label: 'Mark breaking',
+            icon: 'pi pi-bolt',
+            action: 'breaking',
+        });
+        actions.push({
+            label: 'Clear breaking',
+            icon: 'pi pi-times-circle',
+            action: 'unbreaking',
+        });
     }
 
     if (props.can.delete) {

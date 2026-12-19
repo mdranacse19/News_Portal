@@ -8,6 +8,8 @@ use App\Models\ArticleTranslation;
 use App\Models\Author;
 use App\Models\AuthorTranslation;
 use App\Models\Banner;
+use App\Models\BreakingNews;
+use App\Models\BreakingNewsTranslation;
 use App\Models\Category;
 use App\Models\CategoryTranslation;
 use App\Models\Gallery;
@@ -49,6 +51,7 @@ class AppServiceProvider extends ServiceProvider
         Author::class, AuthorTranslation::class,
         Gallery::class, GalleryTranslation::class, GalleryItem::class,
         Banner::class, Advertisement::class, HomepageSection::class,
+        BreakingNews::class, BreakingNewsTranslation::class,
         SeoDefault::class, Setting::class,
     ];
 

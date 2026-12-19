@@ -85,6 +85,12 @@ enum Permissions: string
     #[Abilities(['access', 'update'])]
     case HOMEPAGE_SECTION = 'homepage_section';
 
+    #[Module('Storefront Appearance')]
+    #[Group('Storefront')]
+    #[Description('Customize public branding, theme colors, header, footer and hero layout.')]
+    #[Abilities(['access', 'update'])]
+    case APPEARANCE = 'appearance';
+
     /*
     |--------------------------------------------------------------------------
     | MONETIZATION

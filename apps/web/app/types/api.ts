@@ -54,6 +54,7 @@ export interface VideoPayload {
 
 export interface ArticleCard {
     id: number;
+    alert_id?: number;
     locale: string | null;
     title: string;
     slug: string;
@@ -67,6 +68,9 @@ export interface ArticleCard {
     has_video: boolean;
     category: CategoryRef | null;
     image: ImagePayload | null;
+    severity?: 'urgent' | 'breaking' | 'developing' | 'live' | string;
+    open_in_new_tab?: boolean;
+    expires_at?: string | null;
 }
 
 export interface Article extends ArticleCard {
@@ -197,6 +201,49 @@ export interface AdsResponse {
 
 export type PageType = 'home' | 'article' | 'category' | 'gallery' | 'other';
 
+export interface CustomLinkItem {
+    url: string;
+    new_tab: boolean;
+    label: Record<string, string | null>;
+}
+
+export interface AppearanceSettingsPayload {
+    theme: {
+        brand_color: string;
+        brand_dark_color: string;
+        brand_tint_color: string;
+        footer_bg_color: string;
+        logo_light_url: string | null;
+        logo_dark_url: string | null;
+        favicon_url: string | null;
+        site_name: Record<string, string | null>;
+        tagline: Record<string, string | null>;
+    };
+    navigation: {
+        masthead_layout: 'standard' | 'centered' | string;
+        sticky_nav: boolean;
+        show_date_bar: boolean;
+        show_trending_bar: boolean;
+        header_links: CustomLinkItem[];
+        footer_about: Record<string, string | null>;
+        footer_copyright: Record<string, string | null>;
+        footer_links: CustomLinkItem[];
+    };
+    homepage: {
+        hero_layout: 'split' | 'magazine' | 'slider' | 'bento' | string;
+        pinned_lead_article_id: number | null;
+        show_latest: boolean;
+        show_popular: boolean;
+        show_trending_strip: boolean;
+    };
+    breaking: {
+        enabled: boolean;
+        placement: 'all_pages' | 'home_only' | string;
+        interval_ms: number;
+        dismissible: boolean;
+    };
+}
+
 export interface SiteSettings {
     contact: { email: string | null; phone: string | null; hours: string | null; chat_url: string | null };
     social: {
@@ -216,6 +263,8 @@ export interface SiteSettings {
         page_types: PageType[];
         slots: Record<string, string>;
     };
+    appearance?: AppearanceSettingsPayload;
+    breaking?: Record<string, ArticleCard[]>;
 }
 
 export interface SiteResponse {
@@ -227,6 +276,7 @@ export interface HomeSection {
     type: string;
     title: string | null;
     layout: string | null;
+    tone?: 'flat' | 'tinted' | 'dark' | string | null;
     category: CategoryRef | null;
     item_type: 'article' | 'gallery';
     items: (ArticleCard | GalleryCard)[];
@@ -240,6 +290,12 @@ export interface HomeResponse {
         popular: ArticleCard[];
         sections: HomeSection[];
         banners: Record<string, Banner[]>;
+        layout?: {
+            hero_layout: string;
+            show_latest: boolean;
+            show_popular: boolean;
+            show_trending_strip: boolean;
+        };
     };
     meta: PageMeta;
 }

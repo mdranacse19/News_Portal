@@ -10,10 +10,12 @@ import {
     LayoutTemplate,
     Megaphone,
     Newspaper,
+    Palette,
     PanelTop,
     PenLine,
     Settings,
     ShieldCheck,
+    Siren,
     Tags,
     Terminal,
     Users,
@@ -35,9 +37,11 @@ import {
 import { hasPermission, isDeveloper } from '@/lib/authorization';
 import { dashboard } from '@/routes';
 import { index as advertisementsIndex } from '@/routes/advertisements';
+import { index as appearanceIndex } from '@/routes/appearance';
 import { index as articlesIndex } from '@/routes/articles';
 import { index as authorsIndex } from '@/routes/authors';
 import { index as bannersIndex } from '@/routes/banners';
+import { index as breakingNewsIndex } from '@/routes/breaking-news';
 import { index as categoriesIndex } from '@/routes/categories';
 import { index as contactMessagesIndex } from '@/routes/contact-messages';
 import { index as developerConsole } from '@/routes/developer';
@@ -51,17 +55,30 @@ import { index as usersIndex } from '@/routes/users';
 import type { NavGroup, NavItem } from '@/types';
 
 const page = usePage();
+const counts = computed(
+    () => page.props.navCounts ?? { review: 0, breaking: 0, unreadMessages: 0 },
+);
 
-const groups: NavGroup[] = [
+const groups = computed<NavGroup[]>(() => [
     {
         label: 'Newsroom',
         items: [
             { title: 'Dashboard', href: dashboard(), icon: LayoutGrid },
             {
+                title: 'Breaking Desk',
+                href: breakingNewsIndex(),
+                icon: Siren,
+                permission: 'breaking_news_access',
+                badge: counts.value.breaking || null,
+                badgeTone: 'live',
+            },
+            {
                 title: 'Articles',
                 href: articlesIndex(),
                 icon: Newspaper,
                 permission: 'article_access',
+                badge: counts.value.review || null,
+                badgeTone: 'warning',
             },
             {
                 title: 'Categories',
@@ -81,11 +98,22 @@ const groups: NavGroup[] = [
                 icon: PenLine,
                 permission: 'author_access',
             },
+        ],
+    },
+    {
+        label: 'Storefront',
+        items: [
             {
-                title: 'Homepage',
+                title: 'Homepage Layout',
                 href: homepageIndex(),
                 icon: LayoutTemplate,
                 permission: 'homepage_section_access',
+            },
+            {
+                title: 'Appearance Studio',
+                href: appearanceIndex(),
+                icon: Palette,
+                permission: 'appearance_access',
             },
         ],
     },
@@ -131,6 +159,8 @@ const groups: NavGroup[] = [
                 href: contactMessagesIndex(),
                 icon: Inbox,
                 permission: 'contact_message_access',
+                badge: counts.value.unreadMessages || null,
+                badgeTone: 'warning',
             },
         ],
     },
@@ -173,7 +203,7 @@ const groups: NavGroup[] = [
             },
         ],
     },
-];
+]);
 
 function visible(item: NavItem): boolean {
     if (item.developerOnly) {
@@ -184,7 +214,7 @@ function visible(item: NavItem): boolean {
 }
 
 const visibleGroups = computed(() =>
-    groups
+    groups.value
         .map((group) => ({ ...group, items: group.items.filter(visible) }))
         .filter((group) => group.items.length > 0),
 );
@@ -212,7 +242,7 @@ const footerNavItems = computed<NavItem[]>(() => [
             </SidebarMenu>
         </SidebarHeader>
 
-        <SidebarContent>
+        <SidebarContent class="gap-3">
             <NavMain
                 v-for="group in visibleGroups"
                 :key="group.label"

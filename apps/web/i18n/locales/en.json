@@ -20,12 +20,19 @@
     },
     "home": {
         "breaking": "Breaking",
+        "urgent": "Urgent",
+        "live": "Live",
+        "developing": "Developing",
+        "trending": "Trending now",
         "latest": "Latest",
         "popular": "Most read",
         "featured": "Featured",
         "topStories": "Top stories",
         "more": "More stories",
-        "empty": "No stories have been published yet."
+        "empty": "No stories have been published yet.",
+        "previousAlert": "Previous breaking alert",
+        "nextAlert": "Next breaking alert",
+        "dismissBreaking": "Dismiss breaking news bar"
     },
     "article": {
         "by": "By",
