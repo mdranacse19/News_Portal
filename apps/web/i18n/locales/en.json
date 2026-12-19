@@ -1,0 +1,28 @@
+{
+    "site": {
+        "name": "News Portal",
+        "tagline": "Truthful, impartial, first",
+        "skipToContent": "Skip to main content"
+    },
+    "nav": {
+        "home": "Home",
+        "search": "Search",
+        "contact": "Contact",
+        "photos": "Photos",
+        "videos": "Videos",
+        "menu": "Menu",
+        "language": "Language"
+    },
+    "home": {
+        "breaking": "Breaking",
+        "latest": "Latest",
+        "popular": "Most read",
+        "featured": "Featured",
+        "empty": "No stories have been published yet."
+    },
+    "footer": {
+        "rights": "All rights reserved",
+        "about": "About us",
+        "follow": "Follow us"
+    }
+}

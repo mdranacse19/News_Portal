@@ -1,0 +1,88 @@
+import tailwindcss from '@tailwindcss/vite';
+
+export default defineNuxtConfig({
+    compatibilityDate: '2026-12-01',
+    devtools: { enabled: true },
+
+    modules: ['@nuxtjs/i18n', '@nuxt/image', '@nuxt/eslint'],
+
+    css: ['~/assets/css/main.css'],
+
+    vite: {
+        plugins: [tailwindcss()],
+    },
+
+    runtimeConfig: {
+        // Server-side only: lets SSR reach Laravel over the internal network.
+        apiBaseServer: '',
+        public: {
+            apiBase: 'http://localhost:8000/api/v1',
+            siteUrl: 'http://localhost:3000',
+            siteName: 'News Portal',
+        },
+    },
+
+    app: {
+        head: {
+            htmlAttrs: { lang: 'bn' },
+            meta: [
+                { charset: 'utf-8' },
+                {
+                    name: 'viewport',
+                    content: 'width=device-width, initial-scale=1',
+                },
+                { name: 'theme-color', content: '#b80000' },
+            ],
+            link: [
+                { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+                { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
+                {
+                    rel: 'preconnect',
+                    href: 'https://fonts.gstatic.com',
+                    crossorigin: '',
+                },
+                {
+                    rel: 'stylesheet',
+                    href: 'https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,700&family=Inter:wght@400;500;600;700&display=swap',
+                },
+            ],
+        },
+    },
+
+    i18n: {
+        strategy: 'prefix',
+        defaultLocale: 'bn',
+        locales: [
+            {
+                code: 'bn',
+                language: 'bn-BD',
+                name: 'বাংলা',
+                file: 'bn.json',
+                dir: 'ltr',
+            },
+            {
+                code: 'en',
+                language: 'en-US',
+                name: 'English',
+                file: 'en.json',
+                dir: 'ltr',
+            },
+        ],
+        detectBrowserLanguage: false,
+        baseUrl: process.env.NUXT_PUBLIC_SITE_URL ?? 'http://localhost:3000',
+    },
+
+    image: {
+        quality: 80,
+        format: ['webp'],
+        domains: ['localhost', '127.0.0.1'],
+    },
+
+    routeRules: {
+        '/': { redirect: '/bn' },
+    },
+
+    typescript: {
+        strict: true,
+    },
+});

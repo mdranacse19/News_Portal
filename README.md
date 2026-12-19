@@ -1,0 +1,85 @@
+# News Portal
+
+Bengali / English news portal.
+
+| App | Path | Stack | Purpose |
+|-----|------|-------|---------|
+| API + Admin | `apps/api` | Laravel 13, Inertia 3, Vue 3, Tailwind 4, Fortify, Spatie Permission | Newsroom CMS, RBAC, Developer Console, public JSON API |
+| Public site | `apps/web` | Nuxt 4 (SSR), Tailwind 4, `@nuxtjs/i18n` | Reader-facing site (`/bn`, `/en`) |
+
+Planning docs live in [`docs/`](docs/) — the day-to-day checklist is [`docs/tasks-list.md`](docs/tasks-list.md).
+
+## Requirements
+
+- PHP 8.3+ with `intl`, `gd` or `imagick`, `redis` (or Predis), `pdo_mysql`
+- Composer 2
+- Node.js **22.21+** (see `.nvmrc`; run `nvm use`)
+- MySQL 8, Redis 7
+- Optional: Docker (for MySQL, Redis, Mailpit, MinIO via `docker-compose.yml`)
+
+## 1. Infrastructure
+
+Either use locally installed MySQL + Redis, or start the bundled services:
+
+```bash
+docker compose up -d
+```
+
+| Service | URL |
+|---------|-----|
+| MySQL | `127.0.0.1:3306` (root / `password`) |
+| Redis | `127.0.0.1:6379` |
+| Mailpit | http://localhost:8025 (SMTP `1025`) |
+| MinIO | http://localhost:9001 (console), bucket `news-media` |
+
+## 2. API + Admin (`apps/api`)
+
+```bash
+cd apps/api
+cp .env.example .env          # set DB_PASSWORD etc.
+composer install
+php artisan key:generate
+php artisan migrate --seed
+php artisan storage:link
+npm install
+composer dev                  # serves http://localhost:8000 + Vite + queue + logs
+```
+
+Admin lives at http://localhost:8000/dashboard (log in with a seeded account — see `database/seeders`).
+
+Quality gate:
+
+```bash
+composer lint                 # Pint (auto-fix)
+composer types:check          # PHPStan / Larastan
+npm run check                 # Vite+ lint and format
+npm run types:check           # vue-tsc
+php artisan test              # Pest
+composer ci:check             # everything CI runs
+```
+
+## 3. Public site (`apps/web`)
+
+```bash
+cd apps/web
+nvm use
+cp .env.example .env          # NUXT_PUBLIC_API_BASE → http://localhost:8000/api/v1
+npm install
+npm run dev                   # http://localhost:3000 → redirects to /bn
+```
+
+Quality gate:
+
+```bash
+npm run lint
+npm run typecheck
+npm test                      # Vitest (component + SSR e2e)
+npm run build
+```
+
+## Conventions
+
+- Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `chore:`, `docs:`, `test:`, `refactor:`).
+- PHP style: Laravel Pint preset. JS/Vue: Vite+ (`vp check`) in the admin, ESLint + Prettier in the public site. Four-space indentation everywhere (YAML: two).
+- Backend domain code lives in `apps/api/app/Domains/{News,Media,Ads,Cms,Core}`.
+- Permissions follow the TileCore `{module}_{ability}` convention defined in `App\Enums\Permissions`.

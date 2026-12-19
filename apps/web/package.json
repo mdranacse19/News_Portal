@@ -1,0 +1,39 @@
+{
+    "name": "news-portal-web",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "nuxt dev",
+        "build": "nuxt build",
+        "generate": "nuxt generate",
+        "preview": "nuxt preview",
+        "postinstall": "nuxt prepare",
+        "lint": "eslint .",
+        "lint:fix": "eslint . --fix",
+        "format": "prettier --write .",
+        "typecheck": "nuxt typecheck",
+        "test": "vitest run"
+    },
+    "dependencies": {
+        "@nuxt/image": "^2.2.1",
+        "@nuxtjs/i18n": "^10.8.0",
+        "nuxt": "^4.7.1",
+        "vue": "^3.5.13",
+        "vue-router": "^5.5.3"
+    },
+    "devDependencies": {
+        "@nuxt/eslint": "^1.17.0",
+        "@nuxt/test-utils": "^4.5.0",
+        "@tailwindcss/vite": "^4.3.5",
+        "@vue/test-utils": "^2.6.0",
+        "cssnano": "^9.9.0",
+        "eslint": "^9.17.0",
+        "happy-dom": "^21.0.4",
+        "prettier": "^3.4.2",
+        "prettier-plugin-tailwindcss": "^0.6.11",
+        "tailwindcss": "^4.3.5",
+        "typescript": "^5.6.0",
+        "vitest": "^4.0.0",
+        "vue-tsc": "^3.0.0"
+    }
+}
