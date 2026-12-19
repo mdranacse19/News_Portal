@@ -144,29 +144,29 @@
 
 ### 4.1 Design system
 
-- [ ] **P4.1** CSS variables: brand red/ink editorial tokens (avoid purple/cream defaults)
-- [ ] **P4.2** Typography: Bangla-capable fonts (e.g. Hind Siliguri / Noto Sans Bengali + Latin pair)
-- [ ] **P4.3** Layout primitives: masthead, sticky category nav, section rhythm
-- [ ] **P4.4** Motion: sticky nav reveal, image fade-in, share bar appear
+- [x] **P4.1** CSS variables: brand red/ink editorial tokens (avoid purple/cream defaults)
+- [x] **P4.2** Typography: Bangla-capable fonts (e.g. Hind Siliguri / Noto Sans Bengali + Latin pair)
+- [x] **P4.3** Layout primitives: masthead, sticky category nav, section rhythm
+- [x] **P4.4** Motion: sticky nav reveal, image fade-in, share bar appear
 
 ### 4.2 Pages & routes
 
-- [ ] **P4.5** `/{locale}` home — breaking strip, lead hero (full-bleed), supporting stack, sections
-- [ ] **P4.6** `/{locale}/category/{slug}` — hub + subcategories
-- [ ] **P4.7** `/{locale}/article/{slug}` — byline, time, body, media, related, share bar
-- [ ] **P4.8** `/{locale}/search`
-- [ ] **P4.9** `/{locale}/gallery/...` (photo + video)
-- [ ] **P4.10** `/{locale}/contact`
-- [ ] **P4.11** Locale switcher preserving path where possible
-- [ ] **P4.12** Responsive polish: mobile / tablet / desktop
+- [x] **P4.5** `/{locale}` home — breaking strip, lead hero (full-bleed), supporting stack, sections
+- [x] **P4.6** `/{locale}/category/{slug}` — hub + subcategories
+- [x] **P4.7** `/{locale}/article/{slug}` — byline, time, body, media, related, share bar
+- [x] **P4.8** `/{locale}/search`
+- [x] **P4.9** `/{locale}/gallery/...` (photo + video)
+- [x] **P4.10** `/{locale}/contact`
+- [x] **P4.11** Locale switcher preserving path where possible
+- [x] **P4.12** Responsive polish: mobile / tablet / desktop
 
 ### 4.3 SEO & social
 
-- [ ] **P4.13** SSR meta + Open Graph images
-- [ ] **P4.14** JSON-LD `NewsArticle`
-- [ ] **P4.15** Sitemap + robots.txt
-- [ ] **P4.16** hreflang bn/en
-- [ ] **P4.17** Web Share API + Facebook / X / WhatsApp links
+- [x] **P4.13** SSR meta + Open Graph images
+- [x] **P4.14** JSON-LD `NewsArticle`
+- [x] **P4.15** Sitemap + robots.txt
+- [x] **P4.16** hreflang bn/en
+- [x] **P4.17** Web Share API + Facebook / X / WhatsApp links
 
 **Exit criteria:** Home + article + category usable in bn/en; Lighthouse SEO path ready.
 

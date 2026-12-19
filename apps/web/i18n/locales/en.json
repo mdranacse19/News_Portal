@@ -10,19 +10,114 @@
         "contact": "Contact",
         "photos": "Photos",
         "videos": "Videos",
+        "galleries": "Photos & videos",
         "menu": "Menu",
-        "language": "Language"
+        "openMenu": "Open menu",
+        "closeMenu": "Close menu",
+        "language": "Language",
+        "sections": "Sections",
+        "main": "Main sections"
     },
     "home": {
         "breaking": "Breaking",
         "latest": "Latest",
         "popular": "Most read",
         "featured": "Featured",
+        "topStories": "Top stories",
+        "more": "More stories",
         "empty": "No stories have been published yet."
+    },
+    "article": {
+        "by": "By",
+        "published": "Published",
+        "updated": "Updated",
+        "readingTime": "{n} min read",
+        "related": "Read more",
+        "tags": "Topics",
+        "video": "Video",
+        "imageCredit": "Image: {credit}",
+        "preview": "Preview — this story has not been published yet.",
+        "playVideo": "Play video"
+    },
+    "share": {
+        "title": "Share",
+        "facebook": "Share on Facebook",
+        "x": "Share on X",
+        "whatsapp": "Send on WhatsApp",
+        "copy": "Copy link",
+        "copied": "Link copied",
+        "native": "Share"
+    },
+    "category": {
+        "subcategories": "Subsections",
+        "empty": "There are no stories in this section yet."
+    },
+    "tag": {
+        "title": "Topic: {name}",
+        "empty": "There are no stories on this topic yet."
+    },
+    "author": {
+        "articles": "Stories by {name}",
+        "empty": "This author has no published stories."
+    },
+    "search": {
+        "title": "Search",
+        "label": "What are you looking for?",
+        "placeholder": "Type a headline, topic or name",
+        "submit": "Search",
+        "results": "{n} results for “{q}”",
+        "empty": "Nothing matched “{q}”. Try other words.",
+        "hint": "Type at least two characters."
+    },
+    "gallery": {
+        "title": "Photos & videos",
+        "all": "All",
+        "photos": "Photos",
+        "videos": "Videos",
+        "items": "{n} items",
+        "empty": "No galleries have been published yet.",
+        "open": "View larger",
+        "close": "Close",
+        "previous": "Previous image",
+        "next": "Next image",
+        "position": "{current} of {total}"
+    },
+    "contact": {
+        "title": "Contact us",
+        "intro": "News tips, feedback or a correction — write to us. We read every message.",
+        "name": "Your name",
+        "email": "Email",
+        "phone": "Phone (optional)",
+        "subject": "Subject (optional)",
+        "message": "Message",
+        "send": "Send message",
+        "sending": "Sending…",
+        "failed": "Your message could not be sent. Please try again shortly.",
+        "tooMany": "Too many attempts. Please wait a moment and try again.",
+        "invalid": "Please check this field.",
+        "website": "Website (leave empty)"
+    },
+    "pagination": {
+        "label": "Pages",
+        "previous": "Previous page",
+        "next": "Next page",
+        "position": "Page {current} of {total}"
+    },
+    "error": {
+        "notFoundTitle": "Page not found",
+        "notFoundText": "The page you are looking for has moved or no longer exists.",
+        "serverTitle": "Something went wrong",
+        "serverText": "We are looking into it. Please try again in a moment.",
+        "backHome": "Back to the homepage"
+    },
+    "time": {
+        "justNow": "Just now"
     },
     "footer": {
         "rights": "All rights reserved",
         "about": "About us",
-        "follow": "Follow us"
+        "follow": "Follow us",
+        "sections": "Sections",
+        "more": "More"
     }
 }

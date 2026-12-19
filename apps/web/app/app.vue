@@ -1,14 +1,41 @@
 <script setup lang="ts">
-const localeHead = useLocaleHead({ dir: true, lang: true, seo: true });
+// SEO tags come from the API per page; i18n only sets lang/dir here.
+const localeHead = useLocaleHead({ dir: true, lang: true, seo: false });
+const { t, locale } = useI18n();
+const absolute = useSiteUrl();
 
 useHead(() => ({
     htmlAttrs: localeHead.value.htmlAttrs,
-    link: localeHead.value.link,
-    meta: localeHead.value.meta,
 }));
+
+useJsonLd(
+    () => [
+        {
+            '@context': 'https://schema.org',
+            '@type': 'WebSite',
+            name: t('site.name'),
+            url: absolute(`/${locale.value}`),
+            inLanguage: locale.value === 'bn' ? 'bn-BD' : 'en-US',
+            potentialAction: {
+                '@type': 'SearchAction',
+                target: `${absolute(`/${locale.value}/search`)}?q={search_term_string}`,
+                'query-input': 'required name=search_term_string',
+            },
+        },
+        {
+            '@context': 'https://schema.org',
+            '@type': 'NewsMediaOrganization',
+            name: t('site.name'),
+            url: absolute('/'),
+            logo: absolute('/favicon.svg'),
+        },
+    ],
+    'json-ld-site',
+);
 </script>
 
 <template>
+    <NuxtLoadingIndicator color="#b80000" :height="3" />
     <NuxtLayout>
         <NuxtPage />
     </NuxtLayout>

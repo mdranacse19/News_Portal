@@ -1,0 +1,120 @@
+<script setup lang="ts">
+import { FetchError } from 'ofetch';
+
+const { t, locale } = useI18n();
+const { $api } = useNuxtApp();
+
+useStaticSeo({ title: () => t('contact.title'), description: () => t('contact.intro') });
+
+const form = reactive({ name: '', email: '', phone: '', subject: '', message: '', website: '' });
+const errors = ref<Record<string, string[]>>({});
+const status = ref<'idle' | 'sending' | 'sent' | 'failed'>('idle');
+const notice = ref('');
+
+const fields = computed(() => [
+    { name: 'name' as const, label: t('contact.name'), type: 'text', autocomplete: 'name', required: true },
+    { name: 'email' as const, label: t('contact.email'), type: 'email', autocomplete: 'email', required: true },
+    { name: 'phone' as const, label: t('contact.phone'), type: 'tel', autocomplete: 'tel', required: false },
+    { name: 'subject' as const, label: t('contact.subject'), type: 'text', autocomplete: 'off', required: false },
+]);
+
+async function submit() {
+    status.value = 'sending';
+    errors.value = {};
+
+    try {
+        const response = await $api<{ message: string }>('/contact', {
+            method: 'POST',
+            body: { ...form, locale: locale.value },
+        });
+
+        notice.value = response.message;
+        status.value = 'sent';
+        Object.assign(form, { name: '', email: '', phone: '', subject: '', message: '', website: '' });
+    } catch (exception) {
+        status.value = 'failed';
+
+        if (exception instanceof FetchError && exception.statusCode === 422) {
+            errors.value = exception.data?.errors ?? {};
+            notice.value = '';
+        } else if (exception instanceof FetchError && exception.statusCode === 429) {
+            notice.value = t('contact.tooMany');
+        } else {
+            notice.value = t('contact.failed');
+        }
+    }
+}
+</script>
+
+<template>
+    <div class="container-news py-6 md:py-10">
+        <div class="mx-auto max-w-2xl">
+            <h1 class="headline section-title text-3xl md:text-4xl" data-test="page-title">{{ t('contact.title') }}</h1>
+            <p class="mt-4 text-lg text-ink-soft">{{ t('contact.intro') }}</p>
+
+            <p
+                v-if="notice"
+                class="mt-6 border-l-4 px-4 py-3"
+                :class="status === 'sent' ? 'border-[#1a7f37] bg-[#e9f6ec] text-[#14532d]' : 'border-brand bg-brand-tint text-brand-dark'"
+                role="status"
+                data-test="contact-notice"
+            >
+                {{ notice }}
+            </p>
+
+            <form class="mt-8 space-y-5" novalidate data-test="contact-form" @submit.prevent="submit">
+                <div class="grid gap-5 sm:grid-cols-2">
+                    <div v-for="field in fields" :key="field.name">
+                        <label :for="`contact-${field.name}`" class="mb-1.5 block text-sm font-semibold">{{ field.label }}</label>
+                        <input
+                            :id="`contact-${field.name}`"
+                            v-model="form[field.name]"
+                            :name="field.name"
+                            :type="field.type"
+                            :autocomplete="field.autocomplete"
+                            :required="field.required"
+                            :aria-invalid="errors[field.name] ? 'true' : undefined"
+                            :aria-describedby="errors[field.name] ? `contact-${field.name}-error` : undefined"
+                            class="w-full border bg-paper px-3 py-2.5 outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
+                            :class="errors[field.name] ? 'border-brand' : 'border-ink-soft/40'"
+                        >
+                        <p v-if="errors[field.name]" :id="`contact-${field.name}-error`" class="mt-1 text-sm text-brand">
+                            {{ t('contact.invalid') }}
+                        </p>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="contact-message" class="mb-1.5 block text-sm font-semibold">{{ t('contact.message') }}</label>
+                    <textarea
+                        id="contact-message"
+                        v-model="form.message"
+                        name="message"
+                        rows="7"
+                        required
+                        minlength="10"
+                        maxlength="5000"
+                        :aria-invalid="errors.message ? 'true' : undefined"
+                        :aria-describedby="errors.message ? 'contact-message-error' : undefined"
+                        class="w-full border bg-paper px-3 py-2.5 outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
+                        :class="errors.message ? 'border-brand' : 'border-ink-soft/40'"
+                    />
+                    <p v-if="errors.message" id="contact-message-error" class="mt-1 text-sm text-brand">{{ t('contact.invalid') }}</p>
+                </div>
+
+                <div class="absolute -left-[9999px]" aria-hidden="true">
+                    <label for="contact-website">{{ t('contact.website') }}</label>
+                    <input id="contact-website" v-model="form.website" name="website" type="text" tabindex="-1" autocomplete="off" >
+                </div>
+
+                <button
+                    type="submit"
+                    class="bg-brand px-6 py-3 font-semibold text-white transition-colors hover:bg-brand-dark disabled:opacity-60"
+                    :disabled="status === 'sending'"
+                >
+                    {{ status === 'sending' ? t('contact.sending') : t('contact.send') }}
+                </button>
+            </form>
+        </div>
+    </div>
+</template>

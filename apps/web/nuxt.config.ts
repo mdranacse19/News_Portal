@@ -21,12 +21,15 @@ export default defineNuxtConfig({
             apiBase: 'http://localhost:8000/api/v1',
             siteUrl: 'http://localhost:3000',
             siteName: 'News Portal',
+            // Newsroom time zone for every date shown to readers.
+            timezone: 'Asia/Dhaka',
+            // false on staging / preview deployments: robots.txt then blocks all crawlers.
+            indexable: true,
         },
     },
 
     app: {
         head: {
-            htmlAttrs: { lang: 'bn' },
             meta: [
                 { charset: 'utf-8' },
                 {

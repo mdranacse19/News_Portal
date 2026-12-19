@@ -1,15 +1,67 @@
 <script setup lang="ts">
-const { t } = useI18n();
-const year = new Date().getFullYear();
+const localePath = useLocalePath();
+const { menu } = useCategories();
+const format = useFormat();
+const now = useNow();
+
+const year = computed(() => format.number(new Date(now.value).getFullYear(), { useGrouping: false }));
 </script>
 
 <template>
-    <footer class="mt-16 border-t border-rule bg-ink text-white/80">
-        <div
-            class="container-news flex flex-col gap-2 py-8 text-sm md:flex-row md:justify-between"
-        >
-            <span class="font-semibold text-white">{{ t('site.name') }}</span>
-            <span>© {{ year }} {{ t('site.name') }} · {{ t('footer.rights') }}</span>
+    <footer class="mt-16 bg-night text-white/75">
+        <div class="container-news grid gap-10 py-12 md:grid-cols-[1.2fr_2fr]">
+            <div>
+                <NuxtLink :to="localePath('/')" class="flex items-center gap-3 text-white">
+                    <span class="flex h-10 w-10 items-center justify-center bg-brand text-xl font-bold" aria-hidden="true">
+                        N
+                    </span>
+                    <span class="headline text-2xl">{{ $t('site.name') }}</span>
+                </NuxtLink>
+                <p class="mt-3 max-w-xs text-sm">{{ $t('site.tagline') }}</p>
+                <LocaleSwitcher tone="dark" class="mt-6" />
+            </div>
+
+            <div class="grid gap-8 sm:grid-cols-[2fr_1fr]">
+                <nav :aria-label="$t('footer.sections')">
+                    <h2 class="mb-3 text-sm font-semibold tracking-wide text-white uppercase">
+                        {{ $t('footer.sections') }}
+                    </h2>
+                    <ul class="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
+                        <li v-for="category in menu" :key="category.id">
+                            <NuxtLink :to="category.url" class="hover:text-white hover:underline">
+                                {{ category.name }}
+                            </NuxtLink>
+                        </li>
+                    </ul>
+                </nav>
+                <nav :aria-label="$t('footer.more')">
+                    <h2 class="mb-3 text-sm font-semibold tracking-wide text-white uppercase">
+                        {{ $t('footer.more') }}
+                    </h2>
+                    <ul class="space-y-2 text-sm">
+                        <li>
+                            <NuxtLink :to="localePath('/gallery')" class="hover:text-white hover:underline">
+                                {{ $t('nav.galleries') }}
+                            </NuxtLink>
+                        </li>
+                        <li>
+                            <NuxtLink :to="localePath('/search')" class="hover:text-white hover:underline">
+                                {{ $t('nav.search') }}
+                            </NuxtLink>
+                        </li>
+                        <li>
+                            <NuxtLink :to="localePath('/contact')" class="hover:text-white hover:underline">
+                                {{ $t('nav.contact') }}
+                            </NuxtLink>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+        <div class="border-t border-white/10">
+            <p class="container-news py-5 text-xs">
+                © {{ year }} {{ $t('site.name') }} · {{ $t('footer.rights') }}
+            </p>
         </div>
     </footer>
 </template>

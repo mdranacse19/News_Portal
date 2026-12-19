@@ -319,7 +319,7 @@ test('preview opens the public site with a token', function () {
     $token = $article->refresh()->preview_token;
 
     expect($token)->not->toBeNull();
-    $response->assertRedirect(config('news.frontend_url')."/preview/{$token}?locale=en");
+    $response->assertRedirect(config('news.frontend_url')."/en/preview/{$token}");
 });
 
 test('content changes are written to the activity log', function () {

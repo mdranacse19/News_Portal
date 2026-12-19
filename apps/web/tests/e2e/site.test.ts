@@ -1,0 +1,161 @@
+import { $fetch, fetch, setup } from '@nuxt/test-utils/e2e';
+import { afterAll, describe, expect, it } from 'vitest';
+import { BN_CATEGORY, BN_SLUG, EN_SLUG, SITE, startMockApi } from '../fixtures/api';
+
+const api = await startMockApi();
+
+function jsonLd(html: string): Record<string, unknown>[] {
+    return [...html.matchAll(/<script type="application\/ld\+json"[^>]*>(.*?)<\/script>/gs)].flatMap((match) =>
+        [JSON.parse(match[1]!)].flat(),
+    );
+}
+
+describe('public site (SSR against the API)', async () => {
+    await setup({
+        server: true,
+        browser: false,
+        env: {
+            NUXT_PUBLIC_API_BASE: api.base,
+            NUXT_PUBLIC_SITE_URL: SITE,
+            NUXT_API_SERVER_KEY: 'ssr-key',
+        },
+    });
+
+    afterAll(() => {
+        api.server.close();
+    });
+
+    it('redirects the bare domain to the Bengali edition', async () => {
+        const response = await fetch('/', { redirect: 'manual' });
+
+        expect([301, 302, 307, 308]).toContain(response.status);
+        expect(response.headers.get('location')).toBe('/bn');
+    });
+
+    it('renders the Bengali homepage with the lead story, breaking strip and API SEO', async () => {
+        const html = await $fetch<string>('/bn');
+
+        expect(html).toContain('lang="bn-BD"');
+        expect(html).toContain('নিউজ পোর্টাল');
+        expect(html).toContain('data-test="breaking"');
+        expect(html).toContain('data-test="lead"');
+        expect(html).toContain('ঢাকায় টানা বৃষ্টিতে জলাবদ্ধতা');
+        expect(html).toContain('fetchpriority="high"');
+        expect(html).toContain(`<link rel="canonical" href="${SITE}/bn"`);
+        expect(html).toContain('href="/en"');
+        expect(jsonLd(html).map((item) => item['@type'])).toEqual(
+            expect.arrayContaining(['WebSite', 'NewsMediaOrganization']),
+        );
+    });
+
+    it('sends the server key to the API during SSR', () => {
+        const home = api.requests.find((request) => request.path === '/home');
+
+        expect(home?.headers['x-server-key']).toBe('ssr-key');
+    });
+
+    it('renders the English edition', async () => {
+        const html = await $fetch<string>('/en');
+
+        expect(html).toContain('lang="en-US"');
+        expect(html).toContain('News Portal');
+        expect(html).toContain('data-test="empty"');
+    });
+
+    it('renders an article with byline, body, share links and structured data', async () => {
+        const html = await $fetch<string>(`/bn/article/${encodeURIComponent(BN_SLUG)}`);
+        const canonical = SITE + encodeURI(`/bn/article/${BN_SLUG}`);
+
+        expect(html).toMatch(/<h1[^>]*data-test="headline"[^>]*>ঢাকায় টানা বৃষ্টিতে জলাবদ্ধতা<\/h1>/);
+        expect(html).toContain('রহিম উদ্দিন');
+        expect(html).toContain('<h2>যান চলাচল ব্যাহত</h2>');
+        expect(html).toContain('property="og:type" content="article"');
+        expect(html).toContain('property="og:image" content="https://cdn.test/rain-og.webp"');
+        expect(html).toContain(`hreflang="en-US" href="${SITE}/en/article/${EN_SLUG}"`);
+        expect(html).toContain(`href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(canonical)}"`);
+        expect(html).toContain('https://wa.me/?text=');
+
+        // The language switch lands on the English translation, not the English homepage.
+        expect(html).toContain(`href="/en/article/${EN_SLUG}"`);
+
+        const article = jsonLd(html).find((item) => item['@type'] === 'NewsArticle');
+        const crumbs = jsonLd(html).find((item) => item['@type'] === 'BreadcrumbList');
+
+        expect(article).toMatchObject({
+            headline: 'ঢাকায় টানা বৃষ্টিতে জলাবদ্ধতা',
+            datePublished: '2026-12-19T09:00:00+06:00',
+            author: { '@type': 'Person', name: 'রহিম উদ্দিন' },
+            inLanguage: 'bn-BD',
+        });
+        expect(crumbs).toMatchObject({ itemListElement: [{ position: 1 }, { position: 2 }] });
+    });
+
+    it('answers a missing article with a real 404 page', async () => {
+        const response = await fetch('/bn/article/missing-story', { headers: { Accept: 'text/html' } });
+        const html = await response.text();
+
+        expect(response.status).toBe(404);
+        expect(html).toContain('data-test="error-page"');
+        expect(html).toContain('পাতাটি পাওয়া যায়নি');
+    });
+
+    it('keeps editor previews out of search engines', async () => {
+        const html = await $fetch<string>('/bn/preview/secret-token');
+
+        expect(html).toContain('data-test="preview-banner"');
+        expect(html).toContain('name="robots" content="noindex, nofollow"');
+    });
+
+    it('renders a category hub with breadcrumbs', async () => {
+        const html = await $fetch<string>(`/bn/category/${encodeURIComponent(BN_CATEGORY)}`);
+
+        expect(html).toMatch(/data-test="page-title"[^>]*>জাতীয়</);
+        expect(html).toContain('দেশের খবর');
+        expect(html).toContain('aria-label="Breadcrumb"');
+    });
+
+    it('renders search results without indexing them', async () => {
+        const html = await $fetch<string>(`/bn/search?q=${encodeURIComponent('বৃষ্টি')}`);
+
+        expect(html).toContain('data-test="search-summary"');
+        expect(html).toContain('১টি ফলাফল');
+        expect(html).toContain('name="robots" content="noindex, follow"');
+    });
+
+    it('renders the contact form with a honeypot', async () => {
+        const html = await $fetch<string>('/en/contact');
+
+        expect(html).toContain('data-test="contact-form"');
+        expect(html).toContain('name="website"');
+    });
+
+    it('serves robots.txt pointing at the sitemap', async () => {
+        const text = await $fetch<string>('/robots.txt');
+
+        expect(text).toContain('Disallow: /bn/preview/');
+        expect(text).toContain(`Sitemap: ${SITE}/sitemap.xml`);
+    });
+
+    it('serves the sitemap index and per-file sitemaps with hreflang alternates', async () => {
+        const index = await $fetch<string>('/sitemap.xml');
+
+        expect(index).toContain(`<loc>${SITE}/sitemaps/pages.xml</loc>`);
+        expect(index).toContain(`<loc>${SITE}/sitemaps/news.xml</loc>`);
+        expect(index).toContain(`<loc>${SITE}/sitemaps/articles-1.xml</loc>`);
+
+        const articles = await $fetch<string>('/sitemaps/articles-1.xml');
+
+        expect(articles).toContain(`<loc>${SITE}${encodeURI(`/bn/article/${BN_SLUG}`)}</loc>`);
+        expect(articles).toContain(`hreflang="en-US" href="${SITE}/en/article/${EN_SLUG}"`);
+        expect(articles).toContain('hreflang="x-default"');
+
+        const news = await $fetch<string>('/sitemaps/news.xml');
+
+        expect(news).toContain('<news:title>ঝড় &amp; বৃষ্টি &lt;সতর্কতা&gt;</news:title>');
+        expect(news).toContain('<news:language>bn</news:language>');
+
+        const missing = await fetch('/sitemaps/articles-99.xml');
+
+        expect(missing.status).toBe(404);
+    });
+});

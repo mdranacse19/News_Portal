@@ -1,8 +1,27 @@
-import { defineVitestConfig } from '@nuxt/test-utils/config';
+import { defineVitestProject } from '@nuxt/test-utils/config';
+import { defineConfig } from 'vitest/config';
 
-export default defineVitestConfig({
+export default defineConfig({
     test: {
-        environment: 'nuxt',
-        include: ['tests/**/*.test.ts'],
+        projects: [
+            // Components and composables inside the Nuxt runtime (happy-dom).
+            await defineVitestProject({
+                test: {
+                    name: 'nuxt',
+                    environment: 'nuxt',
+                    include: ['tests/components/**/*.test.ts'],
+                },
+            }),
+            // Built app served over HTTP against a mock API.
+            {
+                test: {
+                    name: 'e2e',
+                    environment: 'node',
+                    include: ['tests/e2e/**/*.test.ts'],
+                    testTimeout: 30_000,
+                    hookTimeout: 300_000,
+                },
+            },
+        ],
     },
 });

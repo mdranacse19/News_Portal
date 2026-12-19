@@ -243,7 +243,7 @@ class ArticleController extends Controller
         Gate::authorize('update', $article);
 
         $locale = Locales::resolve($request->string('locale')->value());
-        $url = config('news.frontend_url')."/preview/{$article->ensurePreviewToken()}?locale={$locale}";
+        $url = config('news.frontend_url')."/{$locale}/preview/{$article->ensurePreviewToken()}";
 
         return Inertia::location($url);
     }
