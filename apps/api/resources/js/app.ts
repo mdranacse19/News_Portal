@@ -1,4 +1,10 @@
 import { createInertiaApp } from '@inertiajs/vue3';
+import Aura from '@primeuix/themes/aura';
+import PrimeVue from 'primevue/config';
+import ConfirmationService from 'primevue/confirmationservice';
+import ToastService from 'primevue/toastservice';
+import Tooltip from 'primevue/tooltip';
+import 'primeicons/primeicons.css';
 import { initializeTheme } from '@/composables/useAppearance';
 import AppLayout from '@/layouts/AppLayout.vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
@@ -20,6 +26,22 @@ void createInertiaApp({
         }
     },
     withApp: (app) => {
+        app.use(PrimeVue, {
+            theme: {
+                preset: Aura,
+                options: {
+                    darkModeSelector: '.dark',
+                    cssLayer: {
+                        name: 'primevue',
+                        order: 'theme, base, primevue',
+                    },
+                },
+            },
+        })
+            .use(ToastService)
+            .use(ConfirmationService)
+            .directive('tooltip', Tooltip);
+
         app.directive('focus', {
             mounted: (el: HTMLElement, shouldFocus) => {
                 if (shouldFocus.value !== false) {

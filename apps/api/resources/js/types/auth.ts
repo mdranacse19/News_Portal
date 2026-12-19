@@ -2,6 +2,9 @@ export type User = {
     id: number;
     name: string;
     email: string;
+    phone?: string | null;
+    is_active?: boolean;
+    last_login_at?: string | null;
     avatar?: string;
     email_verified_at: string | null;
     two_factor_enabled?: boolean;
@@ -10,8 +13,25 @@ export type User = {
     [key: string]: unknown;
 };
 
+export type Impersonation = {
+    impersonator: { id: number; name: string; email: string };
+    startedAt: string;
+    expiresAt: string;
+};
+
 export type Auth = {
     user: User;
+    roles: string[];
+    permissions: string[];
+    isDeveloper: boolean;
+    impersonation: Impersonation | null;
+};
+
+export type ContentSettings = {
+    locales: string[];
+    defaultLocale: string;
+    localeNames: Record<string, string>;
+    frontendUrl: string;
 };
 
 export type Passkey = {

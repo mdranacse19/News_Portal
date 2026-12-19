@@ -45,7 +45,19 @@ npm install
 composer dev                  # serves http://localhost:8000 + Vite + queue + logs
 ```
 
-Admin lives at http://localhost:8000/dashboard (log in with a seeded account — see `database/seeders`).
+Admin lives at http://localhost:8000/dashboard. Outside production the seeder creates these accounts (password `password`):
+
+| Email | Role |
+|-------|------|
+| `developer@newsportal.test` | Developer — full access + Developer Console |
+| `admin@newsportal.test` | Admin — every permission |
+| `editor@newsportal.test` | Editor — content, media, homepage |
+| `reporter@newsportal.test` | Reporter — own drafts, tags, uploads |
+| `moderator@newsportal.test` | Moderator — contact inbox |
+
+There is no public sign-up; staff accounts are created under **Administration → Users**.
+Permissions are defined in `app/Enums/Permissions.php`; run `php artisan db:seed --class=PermissionSeeder` after adding one.
+The Developer Console (`/dashboard/developer`) is only visible to the Developer role and is configured with the `DEVELOPER_*` env flags (`config/developer.php`).
 
 Quality gate:
 

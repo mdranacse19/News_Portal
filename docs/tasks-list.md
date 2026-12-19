@@ -12,13 +12,13 @@
 
 **Goal:** Runnable monorepo skeleton. Login to empty admin; Nuxt homepage shell with locale switcher.
 
-- [ ] **P0.1** Scaffold Laravel 13 in `apps/api` (Fortify, Vite, Inertia, Tailwind 4, PrimeVue 4)
-- [ ] **P0.2** Scaffold Nuxt in `apps/web` (SSR, Tailwind, `@nuxtjs/i18n` with `bn` default + `en`, image module)
-- [ ] **P0.3** Docker Compose: MySQL, Redis, Mailpit, MinIO (S3-compatible media)
-- [ ] **P0.4** Coding standards: Pint, ESLint/Prettier, Pest, conventional commits
-- [ ] **P0.5** Base domain folders: `app/Domains/{News,Media,Ads,Cms,Core}/` + Policies/Actions layout
-- [ ] **P0.6** Root README with how to run `api` + `web` locally
-- [ ] **P0.7** Shared `.env.example` files for api and web
+- [x] **P0.1** Scaffold Laravel 13 in `apps/api` (Fortify, Vite, Inertia, Tailwind 4, PrimeVue 4)
+- [x] **P0.2** Scaffold Nuxt in `apps/web` (SSR, Tailwind, `@nuxtjs/i18n` with `bn` default + `en`, image module)
+- [x] **P0.3** Docker Compose: MySQL, Redis, Mailpit, MinIO (S3-compatible media)
+- [x] **P0.4** Coding standards: Pint, ESLint/Prettier, Pest, conventional commits
+- [x] **P0.5** Base domain folders: `app/Domains/{News,Media,Ads,Cms,Core}/` + Policies/Actions layout
+- [x] **P0.6** Root README with how to run `api` + `web` locally
+- [x] **P0.7** Shared `.env.example` files for api and web
 
 **Exit criteria:** Admin login works; Nuxt shows branded shell + `বাংলা` / `English` toggle.
 
@@ -30,38 +30,38 @@
 
 ### 1.1 Auth & users
 
-- [ ] **P1.1** Fortify login / logout / password reset / email verify
-- [ ] **P1.2** User model + admin Users CRUD (list, create, edit, soft delete)
-- [ ] **P1.3** Seed Developer + Admin users for local/dev
+- [x] **P1.1** Fortify login / logout / password reset / email verify
+- [x] **P1.2** User model + admin Users CRUD (list, create, edit, soft delete)
+- [x] **P1.3** Seed Developer + Admin users for local/dev
 
 ### 1.2 Roles & permissions (TileCore pattern)
 
-- [ ] **P1.4** Install `spatie/laravel-permission` (teams **off** for single-tenant)
-- [ ] **P1.5** Custom `Role` model (soft deletes + metadata flags if needed)
-- [ ] **P1.6** `Permissions` enum + attributes (`Module`, `Group`, `Abilities`, `Description`)
-- [ ] **P1.7** Permission modules: `user`, `role`, `article`, `category`, `tag`, `author`, `media`, `gallery_photo`, `gallery_video`, `banner`, `advertisement`, `adsense`, `breaking_news`, `homepage_section`, `contact_message`, `setting`, `seo`, `analytics`, `activity_log` (+ optional `newsletter`)
-- [ ] **P1.8** Naming convention `{module}_{ability}` (`article_access`, `article_publish`, …)
-- [ ] **P1.9** `PermissionSeeder` + `RoleSeeder` (Developer, Admin, Editor, Reporter, Moderator)
-- [ ] **P1.10** `Gate::before` bypass for Developer role
-- [ ] **P1.11** Route `can:` middleware + Policies pattern
-- [ ] **P1.12** Share `auth.permissions` / `auth.roles` / `auth.isDeveloper` to Inertia
-- [ ] **P1.13** Frontend `hasPermission()` helper; gate sidebar/actions
-- [ ] **P1.14** Roles UI: Index / Create / Edit with PrimeVue permission tree
+- [x] **P1.4** Install `spatie/laravel-permission` (teams **off** for single-tenant)
+- [x] **P1.5** Custom `Role` model (soft deletes + metadata flags if needed)
+- [x] **P1.6** `Permissions` enum + attributes (`Module`, `Group`, `Abilities`, `Description`)
+- [x] **P1.7** Permission modules: `user`, `role`, `article`, `category`, `tag`, `author`, `media`, `gallery_photo`, `gallery_video`, `banner`, `advertisement`, `adsense`, `breaking_news`, `homepage_section`, `contact_message`, `setting`, `seo`, `analytics`, `activity_log` (+ optional `newsletter`)
+- [x] **P1.8** Naming convention `{module}_{ability}` (`article_access`, `article_publish`, …)
+- [x] **P1.9** `PermissionSeeder` + `RoleSeeder` (Developer, Admin, Editor, Reporter, Moderator)
+- [x] **P1.10** `Gate::before` bypass for Developer role
+- [x] **P1.11** Route `can:` middleware + Policies pattern
+- [x] **P1.12** Share `auth.permissions` / `auth.roles` / `auth.isDeveloper` to Inertia
+- [x] **P1.13** Frontend `hasPermission()` helper; gate sidebar/actions
+- [x] **P1.14** Roles UI: Index / Create / Edit with PrimeVue permission tree
 
 ### 1.3 Developer Console (TileCore port)
 
-- [ ] **P1.15** `config/developer.php` + `DEVELOPER_*` env flags
-- [ ] **P1.16** `EnsureDeveloper` middleware (404 hide, no access while impersonating)
-- [ ] **P1.17** Password confirm (+ optional 2FA) on console tools
-- [ ] **P1.18** Overview tab (health, clear caches, maintenance mode)
-- [ ] **P1.19** SQL tab (schema browser, runner, write confirm)
-- [ ] **P1.20** Artisan tab (allowlisted commands)
-- [ ] **P1.21** Database dumps tab (upload / import)
-- [ ] **P1.22** Backups tab (Spatie backup list/create/download/restore)
-- [ ] **P1.23** Logs tab (tail / filter / download / clear)
-- [ ] **P1.24** Activity tab (`log_name = developer`)
-- [ ] **P1.25** Impersonation from Users list + banner + leave action
-- [ ] **P1.26** Feature tests for Developer access, SQL/Artisan gates, impersonation
+- [x] **P1.15** `config/developer.php` + `DEVELOPER_*` env flags
+- [x] **P1.16** `EnsureDeveloper` middleware (404 hide, no access while impersonating)
+- [x] **P1.17** Password confirm (+ optional 2FA) on console tools
+- [x] **P1.18** Overview tab (health, clear caches, maintenance mode)
+- [x] **P1.19** SQL tab (schema browser, runner, write confirm)
+- [x] **P1.20** Artisan tab (allowlisted commands)
+- [x] **P1.21** Database dumps tab (upload / import)
+- [x] **P1.22** Backups tab (Spatie backup list/create/download/restore)
+- [x] **P1.23** Logs tab (tail / filter / download / clear)
+- [x] **P1.24** Activity tab (`log_name = developer`)
+- [x] **P1.25** Impersonation from Users list + banner + leave action
+- [x] **P1.26** Feature tests for Developer access, SQL/Artisan gates, impersonation
 
 **Exit criteria:** Role tree admin works; only Developer sees console; impersonation works.
 

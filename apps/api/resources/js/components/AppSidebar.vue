@@ -1,6 +1,13 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
-import { BookOpen, FolderGit2, LayoutGrid } from '@lucide/vue';
+import { Link, usePage } from '@inertiajs/vue3';
+import {
+    ExternalLink,
+    LayoutGrid,
+    ShieldCheck,
+    Terminal,
+    Users,
+} from '@lucide/vue';
+import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavFooter from '@/components/NavFooter.vue';
 import NavMain from '@/components/NavMain.vue';
@@ -14,29 +21,71 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
+import { hasPermission, isDeveloper } from '@/lib/authorization';
 import { dashboard } from '@/routes';
-import type { NavItem } from '@/types';
+import { index as developerConsole } from '@/routes/developer';
+import { index as rolesIndex } from '@/routes/roles';
+import { index as usersIndex } from '@/routes/users';
+import type { NavGroup, NavItem } from '@/types';
 
-const mainNavItems: NavItem[] = [
+const page = usePage();
+
+const groups: NavGroup[] = [
     {
-        title: 'Dashboard',
-        href: dashboard(),
-        icon: LayoutGrid,
+        label: 'Newsroom',
+        items: [{ title: 'Dashboard', href: dashboard(), icon: LayoutGrid }],
+    },
+    {
+        label: 'Administration',
+        items: [
+            {
+                title: 'Users',
+                href: usersIndex(),
+                icon: Users,
+                permission: 'user_access',
+            },
+            {
+                title: 'Roles & Permissions',
+                href: rolesIndex(),
+                icon: ShieldCheck,
+                permission: 'role_access',
+            },
+        ],
+    },
+    {
+        label: 'Developer',
+        items: [
+            {
+                title: 'Developer Console',
+                href: developerConsole(),
+                icon: Terminal,
+                developerOnly: true,
+            },
+        ],
     },
 ];
 
-const footerNavItems: NavItem[] = [
+function visible(item: NavItem): boolean {
+    if (item.developerOnly) {
+        return isDeveloper() && !page.props.auth.impersonation;
+    }
+
+    return !item.permission || hasPermission(item.permission);
+}
+
+const visibleGroups = computed(() =>
+    groups
+        .map((group) => ({ ...group, items: group.items.filter(visible) }))
+        .filter((group) => group.items.length > 0),
+);
+
+const footerNavItems = computed<NavItem[]>(() => [
     {
-        title: 'Repository',
-        href: 'https://github.com/laravel/vue-starter-kit',
-        icon: FolderGit2,
+        title: 'View public site',
+        href: page.props.content.frontendUrl,
+        icon: ExternalLink,
     },
-    {
-        title: 'Documentation',
-        href: 'https://laravel.com/docs/starter-kits#vue',
-        icon: BookOpen,
-    },
-];
+]);
 </script>
 
 <template>
@@ -54,7 +103,12 @@ const footerNavItems: NavItem[] = [
         </SidebarHeader>
 
         <SidebarContent>
-            <NavMain :items="mainNavItems" />
+            <NavMain
+                v-for="group in visibleGroups"
+                :key="group.label"
+                :label="group.label"
+                :items="group.items"
+            />
         </SidebarContent>
 
         <SidebarFooter>
