@@ -18,6 +18,7 @@ const { locale, locales } = useI18n();
 const route = useRoute();
 const routeBaseName = useRouteBaseName();
 const switchLocalePath = useSwitchLocalePath();
+const localePath = useLocalePath();
 const alternates = useAlternates();
 const mounted = ref(false);
 
@@ -33,10 +34,10 @@ const available = computed(() =>
             const baseName = routeBaseName(route);
             const slugPage = typeof baseName === 'string' && SLUG_PAGES.includes(baseName);
             const to = pageAlternates
-                ? (pageAlternates[item.code] ?? `/${item.code}`)
+                ? (pageAlternates[item.code] ?? localePath('/', item.code))
                 : slugPage
-                  ? `/${item.code}`
-                  : switchLocalePath(item.code) || `/${item.code}`;
+                  ? localePath('/', item.code)
+                  : switchLocalePath(item.code) || localePath('/', item.code);
 
             return { ...item, to };
         }),

@@ -21,7 +21,7 @@ const Probe = defineComponent({
 
 describe('useFormat', () => {
     it('uses Bengali digits, relative times and the Dhaka time zone in the Bengali edition', async () => {
-        const wrapper = await mountSuspended(Probe, { props: { iso: '2026-12-19T10:00:00+06:00' }, route: '/bn' });
+        const wrapper = await mountSuspended(Probe, { props: { iso: '2026-12-19T10:00:00+06:00' }, route: '/' });
 
         // ICU versions differ on ঘন্টা / ঘণ্টা.
         expect(wrapper.get('#relative').text()).toMatch(/^২ ঘ[নণ]্টা আগে$/);

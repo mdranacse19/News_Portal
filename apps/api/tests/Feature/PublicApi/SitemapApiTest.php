@@ -23,15 +23,15 @@ test('the article sitemap lists every published translation with its alternates'
 
     expect($entries)->toHaveCount(3)
         ->and($entries->pluck('path'))->toContain(
-            '/bn/article/'.$article->translation('bn')->slug,
+            '/article/'.$article->translation('bn')->slug,
             '/en/article/'.$article->translation('en')->slug,
             '/en/article/'.$englishOnly->translation('en')->slug,
         );
 
-    $bengali = $entries->firstWhere('path', '/bn/article/'.$article->translation('bn')->slug);
+    $bengali = $entries->firstWhere('path', '/article/'.$article->translation('bn')->slug);
 
     expect($bengali['alternates'])->toBe([
-        'bn' => '/bn/article/'.$article->translation('bn')->slug,
+        'bn' => '/article/'.$article->translation('bn')->slug,
         'en' => '/en/article/'.$article->translation('en')->slug,
     ])->and($bengali['lastmod'])->not->toBeNull();
 
@@ -48,7 +48,7 @@ test('the pages sitemap covers homes, categories, galleries and active authors w
 
     $paths = collect($this->getJson('/api/v1/sitemap/pages')->assertOk()->json('data'))->pluck('path');
 
-    expect($paths)->toContain('/bn', '/en', '/en/category/sport', '/bn/category/খেলা', '/en/author/'.$author->translation('en')->slug)
+    expect($paths)->toContain('/', '/en', '/en/category/sport', '/category/খেলা', '/en/author/'.$author->translation('en')->slug)
         ->not->toContain('/en/category/old')
         ->and($paths->filter(fn (string $path) => str_contains($path, '/gallery/')))->toHaveCount(2)
         ->and($paths->filter(fn (string $path) => str_contains($path, '/author/')))->toHaveCount(2);

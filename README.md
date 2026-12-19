@@ -5,9 +5,10 @@ Bengali / English news portal.
 | App | Path | Stack | Purpose |
 |-----|------|-------|---------|
 | API + Admin | `apps/api` | Laravel 13, Inertia 3, Vue 3, Tailwind 4, Fortify, Spatie Permission | Newsroom CMS, RBAC, Developer Console, public JSON API |
-| Public site | `apps/web` | Nuxt 4 (SSR), Tailwind 4, `@nuxtjs/i18n` | Reader-facing site (`/bn`, `/en`) |
+| Public site | `apps/web` | Nuxt 4 (SSR), Tailwind 4, `@nuxtjs/i18n` | Reader-facing site (Bengali at `/`, English at `/en`) |
 
 Planning docs live in [`docs/`](docs/) — the day-to-day checklist is [`docs/tasks-list.md`](docs/tasks-list.md).
+URLs: Bengali (the default) has no language prefix (`/article/...`); English uses `/en/...`. The same rule is applied by the API (`App\Support\PublicUrl`, default `CONTENT_DEFAULT_LOCALE`) and Nuxt (`prefix_except_default`), so change them together.
 Running it: [`docs/operations.md`](docs/operations.md). Using it: [`docs/playbooks.md`](docs/playbooks.md). Launching it: [`docs/launch.md`](docs/launch.md).
 
 ## Requirements
@@ -80,7 +81,7 @@ cd apps/web
 nvm use
 cp .env.example .env          # NUXT_PUBLIC_API_BASE → http://localhost:8000/api/v1
 npm install
-npm run dev                   # http://localhost:3000 → redirects to /bn
+npm run dev                   # http://localhost:3000 → Bengali at /, English at /en (old /bn links redirect to /)
 ```
 
 Quality gate:

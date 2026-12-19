@@ -4,6 +4,7 @@ use App\Models\Article;
 use App\Models\Author;
 use App\Models\Category;
 use App\Models\Tag;
+use App\Support\PublicUrl;
 
 test('categories are served as a menu tree per locale', function () {
     $news = Category::factory()->named(['bn' => 'সংবাদ', 'en' => 'News'])->create(['sort_order' => 1]);
@@ -39,7 +40,7 @@ test('a category page lists its own and its subcategories articles', function ()
         ->assertOk()
         ->assertJsonPath('data.name', 'News')
         ->assertJsonPath('data.children.0.name', 'Politics')
-        ->assertJsonPath('data.alternates', ['bn' => '/bn/category/সংবাদ', 'en' => '/en/category/news'])
+        ->assertJsonPath('data.alternates', ['bn' => '/category/সংবাদ', 'en' => '/en/category/news'])
         ->assertJsonPath('articles.pagination.total', 2)
         ->assertJsonPath('meta.breadcrumbs.1', ['name' => 'News', 'url' => '/en/category/news'])
         ->assertJsonPath('meta.seo.title', 'News | '.config('app.name'))
@@ -101,4 +102,15 @@ test('an author page shows the profile and their articles', function () {
     $author->update(['is_active' => false]);
 
     $this->getJson("/api/v1/authors/{$slug}?locale=en")->assertNotFound();
+});
+
+test('public paths omit the language prefix for the default language only', function () {
+    expect(PublicUrl::home('bn'))->toBe('/')
+        ->and(PublicUrl::home('en'))->toBe('/en')
+        ->and(PublicUrl::article('bn', 'x'))->toBe('/article/x')
+        ->and(PublicUrl::article('en', 'x'))->toBe('/en/article/x')
+        ->and(PublicUrl::search('bn'))->toBe('/search')
+        ->and(PublicUrl::search('en'))->toBe('/en/search')
+        ->and(PublicUrl::preview('bn', 'tok'))->toBe('/preview/tok')
+        ->and(PublicUrl::preview('en', 'tok'))->toBe('/en/preview/tok');
 });

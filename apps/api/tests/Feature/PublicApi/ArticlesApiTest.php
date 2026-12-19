@@ -16,7 +16,7 @@ test('a published article is served by slug in its locale', function () {
         ->assertJsonPath('data.id', $article->id)
         ->assertJsonPath('data.locale', 'bn')
         ->assertJsonPath('data.title', $bn->title)
-        ->assertJsonPath('data.url', "/bn/article/{$bn->slug}")
+        ->assertJsonPath('data.url', "/article/{$bn->slug}")
         ->assertJsonPath('data.available_locales', ['bn', 'en'])
         ->assertJsonPath('data.alternates.en', "/en/article/{$en->slug}")
         ->assertJsonPath('meta.locale', 'bn');
@@ -104,7 +104,7 @@ test('the article page carries byline, tags, media, breadcrumbs and seo', functi
 
     expect($hreflang->keys()->all())->toBe(['bn-BD', 'en-US', 'x-default'])
         ->and($hreflang['en-US'])->toBe('http://localhost:3000/en/article/'.$en->slug)
-        ->and($hreflang['bn-BD'])->toBe('http://localhost:3000/bn/article/'.rawurlencode($article->translation('bn')->slug))
+        ->and($hreflang['bn-BD'])->toBe('http://localhost:3000/article/'.rawurlencode($article->translation('bn')->slug))
         ->and($hreflang['x-default'])->toBe($hreflang['bn-BD']);
 });
 

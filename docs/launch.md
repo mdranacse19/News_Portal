@@ -36,7 +36,7 @@ Things found and fixed during this pass:
 * Render-blocking web fonts; the font stylesheet now loads without blocking the first paint.
 * JS and CSS were sent uncompressed; they are now pre-compressed (gzip and brotli).
 
-Repeat on staging with: `npx lighthouse https://staging.example.com/bn --only-categories=performance,accessibility,best-practices,seo`.
+Repeat on staging with: `npx lighthouse https://staging.example.com/ --only-categories=performance,accessibility,best-practices,seo`.
 
 ## 3. Accessibility (WCAG 2.2 AA)
 

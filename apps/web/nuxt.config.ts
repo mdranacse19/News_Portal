@@ -62,7 +62,8 @@ export default defineNuxtConfig({
     },
 
     i18n: {
-        strategy: 'prefix',
+        // Bengali (default) lives at the root, English under /en.
+        strategy: 'prefix_except_default',
         defaultLocale: 'bn',
         locales: [
             {
@@ -98,23 +99,32 @@ export default defineNuxtConfig({
     // served while a fresh copy renders in the background. Development renders
     // every request.
     routeRules: {
-        '/': { redirect: '/bn' },
+        // Old `/bn/...` links are redirected by server/middleware/legacy-locale-prefix.ts.
         ...(process.env.NODE_ENV === 'production'
             ? {
-                  '/bn': { swr: 60 },
+                  '/': { swr: 60 },
                   '/en': { swr: 60 },
-                  '/*/category/**': { swr: 60 },
-                  '/*/tag/**': { swr: 120 },
-                  '/*/author/**': { swr: 300 },
-                  '/*/article/**': { swr: 120 },
-                  '/*/gallery': { swr: 120 },
-                  '/*/gallery/**': { swr: 300 },
-                  '/*/contact': { swr: 3600 },
+                  '/category/**': { swr: 60 },
+                  '/en/category/**': { swr: 60 },
+                  '/tag/**': { swr: 120 },
+                  '/en/tag/**': { swr: 120 },
+                  '/author/**': { swr: 300 },
+                  '/en/author/**': { swr: 300 },
+                  '/article/**': { swr: 120 },
+                  '/en/article/**': { swr: 120 },
+                  '/gallery': { swr: 120 },
+                  '/en/gallery': { swr: 120 },
+                  '/gallery/**': { swr: 300 },
+                  '/en/gallery/**': { swr: 300 },
+                  '/contact': { swr: 3600 },
+                  '/en/contact': { swr: 3600 },
               }
             : {}),
         // Unpublished stories and search results are never shared.
-        '/*/preview/**': { headers: { 'cache-control': 'private, no-store' } },
-        '/*/search': { headers: { 'cache-control': 'private, no-cache' } },
+        '/preview/**': { headers: { 'cache-control': 'private, no-store' } },
+        '/en/preview/**': { headers: { 'cache-control': 'private, no-store' } },
+        '/search': { headers: { 'cache-control': 'private, no-cache' } },
+        '/en/search': { headers: { 'cache-control': 'private, no-cache' } },
     },
 
     typescript: {

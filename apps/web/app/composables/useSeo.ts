@@ -69,6 +69,7 @@ export function useStaticSeo(options: {
 }): void {
     const { locale, locales, t } = useI18n();
     const switchLocalePath = useSwitchLocalePath();
+    const localePath = useLocalePath();
     const siteUrl = useRuntimeConfig().public.siteUrl;
 
     const absolute = (path: string) => siteUrl.replace(/\/$/, '') + path;
@@ -76,7 +77,7 @@ export function useStaticSeo(options: {
     const seo = computed<Seo>(() => {
         const languages = locales.value.map((item) => ({
             hreflang: item.language ?? item.code,
-            href: absolute(switchLocalePath(item.code) || `/${item.code}`),
+            href: absolute(switchLocalePath(item.code) || localePath('/', item.code)),
         }));
         const current = locales.value.find((item) => item.code === locale.value);
         const siteName = t('site.name');
@@ -86,7 +87,7 @@ export function useStaticSeo(options: {
         return {
             title,
             description,
-            canonical: absolute(switchLocalePath(locale.value) || `/${locale.value}`),
+            canonical: absolute(switchLocalePath(locale.value) || localePath('/')),
             robots: toValue(options.robots) ?? 'index, follow, max-image-preview:large',
             hreflang: [...languages, { hreflang: 'x-default', href: languages[0]!.href }],
             og: {
@@ -94,7 +95,7 @@ export function useStaticSeo(options: {
                 site_name: siteName,
                 title: toValue(options.title),
                 description,
-                url: absolute(switchLocalePath(locale.value) || `/${locale.value}`),
+                url: absolute(switchLocalePath(locale.value) || localePath('/')),
                 locale: (current?.language ?? locale.value).replace('-', '_'),
                 locale_alternate: locales.value
                     .filter((item) => item.code !== locale.value)

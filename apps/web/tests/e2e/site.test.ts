@@ -1,4 +1,4 @@
-import { $fetch, fetch, setup } from '@nuxt/test-utils/e2e';
+import { $fetch, fetch, setup, url } from '@nuxt/test-utils/e2e';
 import { afterAll, describe, expect, it } from 'vitest';
 import { BN_CATEGORY, BN_SLUG, EN_SLUG, SITE, startMockApi } from '../fixtures/api';
 
@@ -25,15 +25,25 @@ describe('public site (SSR against the API)', async () => {
         api.server.close();
     });
 
-    it('redirects the bare domain to the Bengali edition', async () => {
+    it('serves Bengali at the root without a language prefix', async () => {
         const response = await fetch('/', { redirect: 'manual' });
 
-        expect([301, 302, 307, 308]).toContain(response.status);
-        expect(response.headers.get('location')).toBe('/bn');
+        expect(response.status).toBe(200);
+    });
+
+    it('permanently redirects old prefixed Bengali links to the unprefixed address', async () => {
+        // Node's own fetch, so the redirect is observed instead of followed.
+        const home = await globalThis.fetch(url('/bn'), { redirect: 'manual' });
+        const article = await globalThis.fetch(url(`/bn/article/${encodeURIComponent(BN_SLUG)}`), { redirect: 'manual' });
+
+        expect(home.status).toBe(301);
+        expect(home.headers.get('location')).toBe('/');
+        expect(article.status).toBe(301);
+        expect(decodeURIComponent(article.headers.get('location') ?? '')).toBe(`/article/${BN_SLUG}`);
     });
 
     it('sends security headers on every page', async () => {
-        const response = await fetch('/bn');
+        const response = await fetch('/');
         const csp = response.headers.get('content-security-policy') ?? '';
 
         expect(response.headers.get('x-content-type-options')).toBe('nosniff');
@@ -46,7 +56,7 @@ describe('public site (SSR against the API)', async () => {
     });
 
     it('renders the Bengali homepage with the lead story, breaking strip and API SEO', async () => {
-        const html = await $fetch<string>('/bn');
+        const html = await $fetch<string>('/');
 
         expect(html).toContain('lang="bn-BD"');
         expect(html).toContain('নিউজ পোর্টাল');
@@ -54,7 +64,7 @@ describe('public site (SSR against the API)', async () => {
         expect(html).toContain('data-test="lead"');
         expect(html).toContain('ঢাকায় টানা বৃষ্টিতে জলাবদ্ধতা');
         expect(html).toContain('fetchpriority="high"');
-        expect(html).toContain(`<link rel="canonical" href="${SITE}/bn"`);
+        expect(html).toContain(`<link rel="canonical" href="${SITE}/"`);
         expect(html).toContain('href="/en"');
         expect(jsonLd(html).map((item) => item['@type'])).toEqual(
             expect.arrayContaining(['WebSite', 'NewsMediaOrganization']),
@@ -76,8 +86,8 @@ describe('public site (SSR against the API)', async () => {
     });
 
     it('renders an article with byline, body, share links and structured data', async () => {
-        const html = await $fetch<string>(`/bn/article/${encodeURIComponent(BN_SLUG)}`);
-        const canonical = SITE + encodeURI(`/bn/article/${BN_SLUG}`);
+        const html = await $fetch<string>(`/article/${encodeURIComponent(BN_SLUG)}`);
+        const canonical = SITE + encodeURI(`/article/${BN_SLUG}`);
 
         expect(html).toMatch(/<h1[^>]*data-test="headline"[^>]*>ঢাকায় টানা বৃষ্টিতে জলাবদ্ধতা<\/h1>/);
         expect(html).toContain('রহিম উদ্দিন');
@@ -104,7 +114,7 @@ describe('public site (SSR against the API)', async () => {
     });
 
     it('answers a missing article with a real 404 page', async () => {
-        const response = await fetch('/bn/article/missing-story', { headers: { Accept: 'text/html' } });
+        const response = await fetch('/article/missing-story', { headers: { Accept: 'text/html' } });
         const html = await response.text();
 
         expect(response.status).toBe(404);
@@ -113,14 +123,14 @@ describe('public site (SSR against the API)', async () => {
     });
 
     it('keeps editor previews out of search engines', async () => {
-        const html = await $fetch<string>('/bn/preview/secret-token');
+        const html = await $fetch<string>('/preview/secret-token');
 
         expect(html).toContain('data-test="preview-banner"');
         expect(html).toContain('name="robots" content="noindex, nofollow"');
     });
 
     it('renders a category hub with breadcrumbs', async () => {
-        const html = await $fetch<string>(`/bn/category/${encodeURIComponent(BN_CATEGORY)}`);
+        const html = await $fetch<string>(`/category/${encodeURIComponent(BN_CATEGORY)}`);
 
         expect(html).toMatch(/data-test="page-title"[^>]*>জাতীয়</);
         expect(html).toContain('দেশের খবর');
@@ -128,7 +138,7 @@ describe('public site (SSR against the API)', async () => {
     });
 
     it('renders search results without indexing them', async () => {
-        const html = await $fetch<string>(`/bn/search?q=${encodeURIComponent('বৃষ্টি')}`);
+        const html = await $fetch<string>(`/search?q=${encodeURIComponent('বৃষ্টি')}`);
 
         expect(html).toContain('data-test="search-summary"');
         expect(html).toContain('১টি ফলাফল');
@@ -153,7 +163,7 @@ describe('public site (SSR against the API)', async () => {
     it('serves robots.txt pointing at the sitemap', async () => {
         const text = await $fetch<string>('/robots.txt');
 
-        expect(text).toContain('Disallow: /bn/preview/');
+        expect(text).toContain('Disallow: /preview/');
         expect(text).toContain(`Sitemap: ${SITE}/sitemap.xml`);
     });
 
@@ -166,7 +176,7 @@ describe('public site (SSR against the API)', async () => {
 
         const articles = await $fetch<string>('/sitemaps/articles-1.xml');
 
-        expect(articles).toContain(`<loc>${SITE}${encodeURI(`/bn/article/${BN_SLUG}`)}</loc>`);
+        expect(articles).toContain(`<loc>${SITE}${encodeURI(`/article/${BN_SLUG}`)}</loc>`);
         expect(articles).toContain(`hreflang="en-US" href="${SITE}/en/article/${EN_SLUG}"`);
         expect(articles).toContain('hreflang="x-default"');
 
@@ -181,9 +191,9 @@ describe('public site (SSR against the API)', async () => {
     });
 
     it('renders the same HTML for every visitor, whatever their consent cookie says', async () => {
-        const anonymous = await $fetch<string>('/bn');
-        const granted = await $fetch<string>('/bn', { headers: { cookie: 'np_consent=granted' } });
-        const declined = await $fetch<string>('/bn', { headers: { cookie: 'np_consent=denied' } });
+        const anonymous = await $fetch<string>('/');
+        const granted = await $fetch<string>('/', { headers: { cookie: 'np_consent=granted' } });
+        const declined = await $fetch<string>('/', { headers: { cookie: 'np_consent=denied' } });
         // The render timestamp in the payload is the only per-request value.
         const stable = (html: string) => html.replace(/\b17\d{11}\b/g, 'NOW');
 
@@ -192,7 +202,7 @@ describe('public site (SSR against the API)', async () => {
     });
 
     it('keeps Google scripts and the Facebook widget out of the server HTML until the browser consents', async () => {
-        const html = await $fetch<string>('/bn', { headers: { cookie: 'np_consent=granted' } });
+        const html = await $fetch<string>('/', { headers: { cookie: 'np_consent=granted' } });
 
         expect(html).not.toContain('googletagmanager.com');
         expect(html).not.toContain('adsbygoogle.js');
@@ -202,7 +212,7 @@ describe('public site (SSR against the API)', async () => {
     });
 
     it('server-renders nothing a Transition with `appear` would choke on while hydrating', async () => {
-        for (const path of ['/bn', '/en/contact']) {
+        for (const path of ['/', '/en/contact']) {
             const html = await $fetch<string>(path);
 
             expect(html).not.toContain('<template><!----></template>');
@@ -210,8 +220,8 @@ describe('public site (SSR against the API)', async () => {
     });
 
     it('never lets a shared cache keep search results or missing pages', async () => {
-        const search = await fetch('/bn/search?q=flood');
-        const missing = await fetch('/bn/article/does-not-exist');
+        const search = await fetch('/search?q=flood');
+        const missing = await fetch('/article/does-not-exist');
 
         expect(search.headers.get('cache-control')).toBe('private, no-cache');
         expect(missing.status).toBe(404);
@@ -219,7 +229,7 @@ describe('public site (SSR against the API)', async () => {
     });
 
     it('renders ad placements and footer social links from site settings', async () => {
-        const home = await $fetch<string>('/bn');
+        const home = await $fetch<string>('/');
 
         for (const placement of ['header', 'home_top', 'sidebar_top', 'home_middle', 'home_bottom', 'footer']) {
             expect(home).toContain(`data-placement="${placement}"`);
@@ -228,12 +238,12 @@ describe('public site (SSR against the API)', async () => {
         expect(home).toContain('href="https://www.youtube.com/@newsportal"');
         expect(home).toContain('href="mailto:news@news.test"');
 
-        const article = await $fetch<string>(`/bn/article/${encodeURIComponent(BN_SLUG)}`);
+        const article = await $fetch<string>(`/article/${encodeURIComponent(BN_SLUG)}`);
 
         expect(article).toContain('data-placement="article_top"');
         expect(article).toContain('data-placement="article_bottom"');
 
-        const preview = await $fetch<string>('/bn/preview/secret-token');
+        const preview = await $fetch<string>('/preview/secret-token');
 
         expect(preview).not.toContain('data-placement="article_top"');
     });

@@ -33,14 +33,14 @@ const image: ImagePayload = {
     credit: 'স্টাফ ফটোগ্রাফার',
 };
 
-const category = { id: 1, name: 'জাতীয়', slug: BN_CATEGORY, url: `/bn/category/${BN_CATEGORY}`, color: null };
+const category = { id: 1, name: 'জাতীয়', slug: BN_CATEGORY, url: `/category/${BN_CATEGORY}`, color: null };
 
 export const card: ArticleCard = {
     id: 7,
     locale: 'bn',
     title: 'ঢাকায় টানা বৃষ্টিতে জলাবদ্ধতা',
     slug: BN_SLUG,
-    url: `/bn/article/${BN_SLUG}`,
+    url: `/article/${BN_SLUG}`,
     kicker: null,
     summary: 'টানা বৃষ্টিতে রাজধানীর বিভিন্ন এলাকায় পানি জমেছে।',
     published_at: '2026-12-19T09:00:00+06:00',
@@ -84,25 +84,25 @@ const article: Article = {
     status: 'published',
     updated_at: '2026-12-19T09:05:00+06:00',
     available_locales: ['bn', 'en'],
-    alternates: { bn: `/bn/article/${BN_SLUG}`, en: `/en/article/${EN_SLUG}` },
+    alternates: { bn: `/article/${BN_SLUG}`, en: `/en/article/${EN_SLUG}` },
     author: {
         id: 3,
         name: 'রহিম উদ্দিন',
         slug: 'রহিম-উদ্দিন',
-        url: '/bn/author/রহিম-উদ্দিন',
+        url: '/author/রহিম-উদ্দিন',
         designation: 'নিজস্ব প্রতিবেদক',
         photo: null,
     },
     video: null,
-    tags: [{ id: 2, name: 'আবহাওয়া', slug: 'আবহাওয়া', url: '/bn/tag/আবহাওয়া' }],
+    tags: [{ id: 2, name: 'আবহাওয়া', slug: 'আবহাওয়া', url: '/tag/আবহাওয়া' }],
 };
 
-const articleSeo = seo(`/bn/article/${BN_SLUG}`, card.title, {
-    og: { ...seo('', '').og, type: 'article', title: card.title, url: SITE + encodeURI(`/bn/article/${BN_SLUG}`) },
+const articleSeo = seo(`/article/${BN_SLUG}`, card.title, {
+    og: { ...seo('', '').og, type: 'article', title: card.title, url: SITE + encodeURI(`/article/${BN_SLUG}`) },
     hreflang: [
-        { hreflang: 'bn-BD', href: SITE + encodeURI(`/bn/article/${BN_SLUG}`) },
+        { hreflang: 'bn-BD', href: SITE + encodeURI(`/article/${BN_SLUG}`) },
         { hreflang: 'en-US', href: `${SITE}/en/article/${EN_SLUG}` },
-        { hreflang: 'x-default', href: SITE + encodeURI(`/bn/article/${BN_SLUG}`) },
+        { hreflang: 'x-default', href: SITE + encodeURI(`/article/${BN_SLUG}`) },
     ],
     article: {
         published_time: card.published_at,
@@ -110,7 +110,7 @@ const articleSeo = seo(`/bn/article/${BN_SLUG}`, card.title, {
         section: 'জাতীয়',
         tags: ['আবহাওয়া'],
         author: 'রহিম উদ্দিন',
-        author_url: SITE + encodeURI('/bn/author/রহিম-উদ্দিন'),
+        author_url: SITE + encodeURI('/author/রহিম-উদ্দিন'),
     },
 });
 
@@ -120,7 +120,7 @@ const categories: CategoryNode[] = [
 
 const home: HomeResponse = {
     data: { breaking: [card], featured: [card], latest: [], popular: [card], sections: [], banners: {} },
-    meta: { locale: 'bn', seo: seo('/bn', 'নিউজ পোর্টাল') },
+    meta: { locale: 'bn', seo: seo('/', 'নিউজ পোর্টাল') },
 };
 
 const pagination = { current_page: 1, last_page: 1, per_page: 12, total: 1 };
@@ -131,7 +131,7 @@ const categoryPage: CategoryResponse = {
     meta: {
         locale: 'bn',
         breadcrumbs: [
-            { name: 'প্রচ্ছদ', url: '/bn' },
+            { name: 'প্রচ্ছদ', url: '/' },
             { name: 'জাতীয়', url: category.url },
         ],
         seo: seo(category.url, 'জাতীয়'),
@@ -186,7 +186,7 @@ function routes(path: string, query: URLSearchParams): unknown {
         case '/search':
             return {
                 data: [card],
-                meta: { locale, query: query.get('q') ?? '', pagination, seo: seo('/bn/search', 'অনুসন্ধান') },
+                meta: { locale, query: query.get('q') ?? '', pagination, seo: seo('/search', 'অনুসন্ধান') },
             } satisfies SearchResponse;
         case '/galleries':
             return { data: [], meta: { locale, type: null, pagination: { ...pagination, total: 0 } } } satisfies GalleriesResponse;
@@ -195,7 +195,7 @@ function routes(path: string, query: URLSearchParams): unknown {
         case '/sitemap':
             return { data: { article_files: 1 } };
         case '/sitemap/pages':
-            return { data: [{ path: '/bn', lastmod: null, alternates: { bn: '/bn', en: '/en' } }] };
+            return { data: [{ path: '/', lastmod: null, alternates: { bn: '/', en: '/en' } }] };
         case '/sitemap/articles':
             return query.get('page') === '1'
                 ? { data: [{ path: card.url, lastmod: article.updated_at, alternates: article.alternates }] }

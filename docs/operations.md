@@ -133,7 +133,7 @@ Put a CDN in front of the media disk and set `ASSET_URL`/the disk URL to the CDN
 | Detailed health | `GET /health` with `Authorization: Bearer $HEALTH_CHECK_TOKEN`; 200 for `ok`/`warn`, 503 for `fail`; covers database, cache, media disk, queue/Horizon, scheduler heartbeat, backups |
 | Queues | Horizon at `/horizon` (Developer role only); alert on `LongWaitDetected` |
 | Errors and logs | Developer Console → Logs; ship `storage/logs` to your log service |
-| Uptime | Point the monitor at `/health` and at `NUXT_PUBLIC_SITE_URL/bn` |
+| Uptime | Point the monitor at `/health` and at `NUXT_PUBLIC_SITE_URL/` |
 
 ## 6. Developer Console review (Phase 6)
 

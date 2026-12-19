@@ -5,7 +5,7 @@ import { card } from '../fixtures/api';
 
 describe('ArticleCard', () => {
     it('links the headline to the story and shows its section', async () => {
-        const wrapper = await mountSuspended(ArticleCard, { props: { article: card }, route: '/bn' });
+        const wrapper = await mountSuspended(ArticleCard, { props: { article: card }, route: '/' });
         const link = wrapper.get('h3 a');
 
         expect(link.text()).toBe(card.title);
@@ -17,7 +17,7 @@ describe('ArticleCard', () => {
     it('renders the lead variant eagerly with a summary and the requested heading level', async () => {
         const wrapper = await mountSuspended(ArticleCard, {
             props: { article: card, variant: 'lead', priority: true, level: 2 },
-            route: '/bn',
+            route: '/',
         });
 
         expect(wrapper.find('h2').exists()).toBe(true);
@@ -29,7 +29,7 @@ describe('ArticleCard', () => {
     it('prefers the kicker over the section and flags video stories', async () => {
         const wrapper = await mountSuspended(ArticleCard, {
             props: { article: { ...card, kicker: 'বিশেষ', has_video: true } },
-            route: '/bn',
+            route: '/',
         });
 
         expect(wrapper.text()).toContain('বিশেষ');
@@ -37,7 +37,7 @@ describe('ArticleCard', () => {
     });
 
     it('renders the compact variant without an image', async () => {
-        const wrapper = await mountSuspended(ArticleCard, { props: { article: card, variant: 'compact' }, route: '/bn' });
+        const wrapper = await mountSuspended(ArticleCard, { props: { article: card, variant: 'compact' }, route: '/' });
 
         expect(wrapper.find('img').exists()).toBe(false);
     });

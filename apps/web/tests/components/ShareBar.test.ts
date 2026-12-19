@@ -2,12 +2,12 @@ import { mountSuspended } from '@nuxt/test-utils/runtime';
 import { describe, expect, it } from 'vitest';
 import ShareBar from '~/components/news/ShareBar.vue';
 
-const url = 'https://news.test/bn/article/%E0%A6%AC%E0%A7%83%E0%A6%B7%E0%A7%8D%E0%A6%9F%E0%A6%BF';
+const url = 'https://news.test/article/%E0%A6%AC%E0%A7%83%E0%A6%B7%E0%A7%8D%E0%A6%9F%E0%A6%BF';
 const title = 'বৃষ্টি & বন্যা';
 
 describe('ShareBar', () => {
     it('builds Facebook, X and WhatsApp links with the encoded URL and title', async () => {
-        const wrapper = await mountSuspended(ShareBar, { props: { url, title }, route: '/bn' });
+        const wrapper = await mountSuspended(ShareBar, { props: { url, title }, route: '/' });
 
         expect(wrapper.get('[data-test="share-facebook"]').attributes('href')).toBe(
             `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`,
@@ -25,12 +25,12 @@ describe('ShareBar', () => {
         const original = navigator.share;
         Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
 
-        const without = await mountSuspended(ShareBar, { props: { url, title }, route: '/bn' });
+        const without = await mountSuspended(ShareBar, { props: { url, title }, route: '/' });
         expect(without.find('[data-test="share-native"]').exists()).toBe(false);
 
         Object.defineProperty(navigator, 'share', { value: () => Promise.resolve(), configurable: true });
 
-        const supported = await mountSuspended(ShareBar, { props: { url, title }, route: '/bn' });
+        const supported = await mountSuspended(ShareBar, { props: { url, title }, route: '/' });
         expect(supported.find('[data-test="share-native"]').exists()).toBe(true);
 
         Object.defineProperty(navigator, 'share', { value: original, configurable: true });
@@ -43,7 +43,7 @@ describe('ShareBar', () => {
             configurable: true,
         });
 
-        const wrapper = await mountSuspended(ShareBar, { props: { url, title }, route: '/bn' });
+        const wrapper = await mountSuspended(ShareBar, { props: { url, title }, route: '/' });
         await wrapper.get('[data-test="share-copy"]').trigger('click');
         await new Promise((resolve) => setTimeout(resolve, 0));
 

@@ -13,6 +13,7 @@ use App\Models\Category;
 use App\Models\User;
 use App\Services\Content\ArticleService;
 use App\Support\Locales;
+use App\Support\PublicUrl;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -243,7 +244,7 @@ class ArticleController extends Controller
         Gate::authorize('update', $article);
 
         $locale = Locales::resolve($request->string('locale')->value());
-        $url = config('news.frontend_url')."/{$locale}/preview/{$article->ensurePreviewToken()}";
+        $url = config('news.frontend_url').PublicUrl::preview($locale, $article->ensurePreviewToken());
 
         return Inertia::location($url);
     }

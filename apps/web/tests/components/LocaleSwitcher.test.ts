@@ -9,7 +9,7 @@ describe('LocaleSwitcher', () => {
     });
 
     it('offers only the locale that is not currently active', async () => {
-        const wrapper = await mountSuspended(LocaleSwitcher, { route: '/bn' });
+        const wrapper = await mountSuspended(LocaleSwitcher, { route: '/' });
         const links = wrapper.findAll('[data-test="locale-switch"]');
 
         expect(links).toHaveLength(1);
@@ -19,18 +19,18 @@ describe('LocaleSwitcher', () => {
     });
 
     it('links to the translated page when the page publishes alternates', async () => {
-        useAlternates().value = { bn: '/bn/article/বৃষ্টি', en: '/en/article/rain' };
+        useAlternates().value = { bn: '/article/বৃষ্টি', en: '/en/article/rain' };
 
-        const wrapper = await mountSuspended(LocaleSwitcher, { route: '/bn' });
+        const wrapper = await mountSuspended(LocaleSwitcher, { route: '/' });
         await nextTick();
 
         expect(wrapper.get('[data-test="locale-switch"]').attributes('href')).toBe('/en/article/rain');
     });
 
     it('falls back to the other edition homepage when there is no translation', async () => {
-        useAlternates().value = { bn: '/bn/article/বৃষ্টি' };
+        useAlternates().value = { bn: '/article/বৃষ্টি' };
 
-        const wrapper = await mountSuspended(LocaleSwitcher, { route: '/bn' });
+        const wrapper = await mountSuspended(LocaleSwitcher, { route: '/' });
         await nextTick();
 
         expect(wrapper.get('[data-test="locale-switch"]').attributes('href')).toBe('/en');

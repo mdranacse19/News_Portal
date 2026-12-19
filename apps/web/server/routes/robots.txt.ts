@@ -8,9 +8,9 @@ export default defineEventHandler((event) => {
         ? [
               'User-agent: *',
               'Allow: /',
-              'Disallow: /bn/preview/',
+              'Disallow: /preview/',
               'Disallow: /en/preview/',
-              'Disallow: /bn/search',
+              'Disallow: /search',
               'Disallow: /en/search',
               '',
               `Sitemap: ${siteUrl()}/sitemap.xml`,
