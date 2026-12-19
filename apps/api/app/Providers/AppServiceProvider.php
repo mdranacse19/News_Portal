@@ -94,6 +94,10 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute((int) config('news.contact_rate_limit.per_minute', 3))->by('contact-minute:'.$request->ip()),
             Limit::perDay((int) config('news.contact_rate_limit.per_day', 20))->by('contact-day:'.$request->ip()),
         ]);
+
+        RateLimiter::for('ai-assistant', fn (Request $request): Limit => Limit::perMinute((int) config('news.ai.per_minute', 20))
+            ->by('ai-assistant:'.($request->user()?->getAuthIdentifier() ?? $request->ip()))
+            ->response(fn () => response()->json(['message' => 'Too many AI requests. Wait a minute and try again.'], 429)));
     }
 
     /**

@@ -80,6 +80,30 @@ Everything an Editor does, plus:
 
 **Weekly**: review user accounts, check the contact inbox is empty, and look at the health page with your developer (see [operations.md](operations.md)).
 
+## Using the AI assistant
+
+When your developer has switched it on, each language tab of the article editor shows an **AI assistant** bar.
+Reporters, Editors and Admins can use it; only Editors and Admins can **Draft from notes** (change this under *Roles & Permissions → AI Assistant*).
+
+| Button | What you get |
+|---|---|
+| **Headlines** | Five headline ideas and a kicker, from the story in that tab |
+| **Summary** | A one- or two-sentence summary |
+| **SEO** | A search title and description |
+| **Tags & category** | Existing tags that fit, new tag ideas (only if you may create tags) and a category |
+| **Translate from …** | The other language's title, kicker, summary, body and SEO fields, translated into this tab |
+| **Draft from notes** | A full draft (title, kicker, summary, body) written from your notes, in short, standard or long length |
+| **Rewrite** (body toolbar) | Select text first, then *Improve*, *Shorten*, *Expand*, *Fix grammar*, *More formal* or *Simpler*. *Replace* swaps it in (undo with Ctrl+Z); *Try another* asks again |
+
+**Rules**
+
+* Everything is a suggestion. Nothing is saved until you press **Save**, and the AI never changes the status.
+* **Check every fact, name, number and quote** against your notes and sources. The AI is told not to invent facts, but it can still get them wrong, especially in drafts and translations.
+* Never publish AI text you have not read in full. A drafted or translated story goes through review like any other.
+* If a field already has text, you are asked before it is replaced.
+* The story text is sent to an outside AI company to produce the suggestion. Do not use it for embargoed or confidential material unless your editor has agreed.
+* Each person has a daily allowance (200 requests by default) and a short per-minute limit; the message tells you when you have reached either.
+
 ## When to call a developer
 
 * The site is down, pages are blank, or the admin will not load.

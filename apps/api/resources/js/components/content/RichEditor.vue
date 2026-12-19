@@ -11,6 +11,7 @@ import {
     Minus,
     Quote,
     Redo2,
+    Sparkles,
     Strikethrough,
     Underline,
     Undo2,
@@ -20,10 +21,15 @@ import Image from '@tiptap/extension-image';
 import Youtube from '@tiptap/extension-youtube';
 import StarterKit from '@tiptap/starter-kit';
 import { EditorContent, useEditor } from '@tiptap/vue-3';
+import { usePage } from '@inertiajs/vue3';
+import Button from 'primevue/button';
+import Message from 'primevue/message';
 import type { Component } from 'vue';
-import { onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import MediaPicker from '@/components/media/MediaPicker.vue';
-import type { MediaItem } from '@/types/content';
+import { errorMessage, postJson } from '@/lib/http';
+import { rewrite as rewriteRoute } from '@/routes/ai';
+import type { AiRewriteAction, MediaItem } from '@/types/content';
 
 /**
  * Article body editor. Produces plain semantic HTML (h2/h3, lists, quotes,
@@ -33,6 +39,8 @@ const props = defineProps<{
     id?: string;
     invalid?: boolean;
     placeholder?: string;
+    /** Language of the text; turns on the AI rewrite tool when the assistant is enabled. */
+    aiLocale?: string;
 }>();
 
 const model = defineModel<string | null>({ default: '' });
@@ -118,6 +126,116 @@ function insertImage(media: MediaItem): void {
         .focus()
         .setImage({ src: media.url, alt: media.alt?.en ?? media.alt?.bn ?? '' })
         .run();
+}
+
+// AI rewrite of the selected passage.
+const page = usePage();
+const aiEnabled = computed(() => !!props.aiLocale && !!page.props.ai?.enabled);
+const rewrite = ref<{
+    from: number;
+    to: number;
+    original: string;
+    result: string | null;
+    busy: AiRewriteAction | null;
+    error: string | null;
+} | null>(null);
+const rewriteActions: { value: AiRewriteAction; label: string }[] = [
+    { value: 'improve', label: 'Improve' },
+    { value: 'shorten', label: 'Shorten' },
+    { value: 'expand', label: 'Expand' },
+    { value: 'grammar', label: 'Fix grammar' },
+    { value: 'formal', label: 'More formal' },
+    { value: 'simple', label: 'Simpler' },
+];
+
+function openRewrite(): void {
+    const instance = editor.value;
+
+    if (!instance) {
+        return;
+    }
+
+    const { from, to } = instance.state.selection;
+    const original = instance.state.doc.textBetween(from, to, '\n\n').trim();
+
+    rewrite.value = {
+        from,
+        to,
+        original,
+        result: null,
+        busy: null,
+        error: original ? null : 'Select the text you want to rewrite first.',
+    };
+}
+
+async function runRewrite(action: AiRewriteAction): Promise<void> {
+    const state = rewrite.value;
+
+    if (!state || !state.original || !props.aiLocale) {
+        return;
+    }
+
+    state.busy = action;
+    state.error = null;
+
+    try {
+        const response = await postJson<{ data: { text: string } }>(
+            rewriteRoute.url(),
+            {
+                locale: props.aiLocale,
+                action,
+                text: state.original,
+                context: model.value ?? '',
+            },
+        );
+        state.result = response.data.text;
+    } catch (failure) {
+        state.error = errorMessage(failure);
+    } finally {
+        state.busy = null;
+    }
+}
+
+function escapeHtml(text: string): string {
+    return text
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+}
+
+function acceptRewrite(): void {
+    const instance = editor.value;
+    const state = rewrite.value;
+
+    if (!instance || !state?.result) {
+        return;
+    }
+
+    if (
+        instance.state.doc.textBetween(state.from, state.to, '\n\n').trim() !==
+        state.original
+    ) {
+        state.error = 'The text changed in the meantime. Select it again.';
+
+        return;
+    }
+
+    const paragraphs = state.result
+        .split(/\n{2,}/)
+        .map((part) => part.trim())
+        .filter(Boolean);
+    const content =
+        paragraphs.length > 1
+            ? paragraphs.map((part) => `<p>${escapeHtml(part)}</p>`).join('')
+            : escapeHtml(paragraphs[0] ?? '');
+
+    // One transaction, so a single Undo restores the original passage.
+    instance
+        .chain()
+        .focus()
+        .insertContentAt({ from: state.from, to: state.to }, content)
+        .run();
+    rewrite.value = null;
 }
 
 type ToolbarButton = {
@@ -248,6 +366,79 @@ const buttons: (ToolbarButton | 'divider')[] = [
                     <component :is="button.icon" class="size-4" />
                 </button>
             </template>
+            <template v-if="aiEnabled">
+                <span class="mx-1 h-5 w-px bg-border" />
+                <button
+                    v-tooltip.top="'Rewrite selection with AI'"
+                    type="button"
+                    class="inline-flex h-8 items-center gap-1 rounded px-2 text-sm text-muted-foreground hover:bg-background hover:text-foreground"
+                    aria-label="Rewrite selection with AI"
+                    :aria-expanded="!!rewrite"
+                    data-test="ai-rewrite"
+                    @mousedown.prevent
+                    @click="openRewrite"
+                >
+                    <Sparkles class="size-4" aria-hidden="true" />
+                    Rewrite
+                </button>
+            </template>
+        </div>
+        <div
+            v-if="rewrite"
+            class="space-y-2 border-b border-border bg-muted/30 p-3 text-sm"
+            aria-live="polite"
+            :lang="aiLocale"
+        >
+            <template v-if="rewrite.original && !rewrite.result">
+                <p class="line-clamp-3 text-muted-foreground">
+                    “{{ rewrite.original }}”
+                </p>
+                <div class="flex flex-wrap gap-1">
+                    <Button
+                        v-for="action in rewriteActions"
+                        :key="action.value"
+                        :label="action.label"
+                        size="small"
+                        severity="secondary"
+                        outlined
+                        :loading="rewrite.busy === action.value"
+                        :disabled="!!rewrite.busy"
+                        @click="runRewrite(action.value)"
+                    />
+                </div>
+            </template>
+            <template v-if="rewrite.result">
+                <p class="text-muted-foreground line-through decoration-1">
+                    {{ rewrite.original }}
+                </p>
+                <p class="whitespace-pre-line">{{ rewrite.result }}</p>
+                <div class="flex gap-2">
+                    <Button
+                        label="Replace"
+                        size="small"
+                        @click="acceptRewrite"
+                    />
+                    <Button
+                        label="Try another"
+                        size="small"
+                        severity="secondary"
+                        text
+                        @click="rewrite.result = null"
+                    />
+                </div>
+            </template>
+            <Message v-if="rewrite.error" severity="warn" size="small">{{
+                rewrite.error
+            }}</Message>
+            <div class="flex justify-end">
+                <Button
+                    label="Close"
+                    size="small"
+                    severity="secondary"
+                    text
+                    @click="rewrite = null"
+                />
+            </div>
         </div>
         <EditorContent :editor="editor" />
         <MediaPicker

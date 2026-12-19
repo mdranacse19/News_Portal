@@ -4,7 +4,7 @@ Bengali / English news portal.
 
 | App | Path | Stack | Purpose |
 |-----|------|-------|---------|
-| API + Admin | `apps/api` | Laravel 13, Inertia 3, Vue 3, Tailwind 4, Fortify, Spatie Permission | Newsroom CMS, RBAC, Developer Console, public JSON API |
+| API + Admin | `apps/api` | Laravel 13, Inertia 3, Vue 3, Tailwind 4, Fortify, Spatie Permission, Laravel AI SDK | Newsroom CMS, RBAC, Developer Console, AI writing assistant, public JSON API |
 | Public site | `apps/web` | Nuxt 4 (SSR), Tailwind 4, `@nuxtjs/i18n` | Reader-facing site (Bengali at `/`, English at `/en`) |
 
 Planning docs live in [`docs/`](docs/) — the day-to-day checklist is [`docs/tasks-list.md`](docs/tasks-list.md).
@@ -62,6 +62,10 @@ Admin lives at http://localhost:8000/dashboard. Outside production the seeder cr
 There is no public sign-up; staff accounts are created under **Administration → Users**.
 Permissions are defined in `app/Enums/Permissions.php`; run `php artisan db:seed --class=PermissionSeeder` after adding one.
 The Developer Console (`/dashboard/developer`) is only visible to the Developer role and is configured with the `DEVELOPER_*` env flags (`config/developer.php`).
+
+The **AI writing assistant** in the article editor (headlines, summary, SEO, translation, rewrite, tags, draft from notes) uses the [Laravel AI SDK](https://laravel.com/docs/ai-sdk) and is off by default.
+To try it, set `AI_ASSISTANT_ENABLED=true`, `AI_ASSISTANT_PROVIDER` (`openai`, `anthropic` or `gemini`) and that provider's key (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY` or `GEMINI_API_KEY`).
+Limits, privacy and cost tracking are in [`docs/operations.md`](docs/operations.md#6-ai-writing-assistant); the newsroom guide is in [`docs/playbooks.md`](docs/playbooks.md#using-the-ai-assistant).
 
 Quality gate:
 

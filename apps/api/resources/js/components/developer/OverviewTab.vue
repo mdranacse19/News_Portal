@@ -184,6 +184,46 @@ const sections = computed(() => {
             ],
         },
         {
+            title: t('AI assistant (30 days)'),
+            icon: 'pi pi-sparkles',
+            rows: d.ai
+                ? [
+                      [
+                          t('Status'),
+                          d.ai.enabled ? t('Enabled') : t('Disabled'),
+                      ],
+                      [
+                          t('Provider'),
+                          `${d.ai.provider}${d.ai.model ? ` (${d.ai.model})` : ''}`,
+                      ],
+                      [
+                          t('Requests'),
+                          `${d.ai.requests} (${d.ai.failed} ${t('failed')})`,
+                      ],
+                      [
+                          t('Tokens in / out'),
+                          `${d.ai.input_tokens} / ${d.ai.output_tokens}`,
+                      ],
+                      [
+                          t('Daily limit per user'),
+                          d.ai.daily_limit || t('None'),
+                      ],
+                      ...Object.entries(
+                          d.ai.by_tool as Record<string, number>,
+                      ).map(([tool, total]) => [
+                          `${t('Tool')}: ${tool}`,
+                          total,
+                      ]),
+                      ...(
+                          d.ai.top_users as { name: string; total: number }[]
+                      ).map((user) => [
+                          `${t('User')}: ${user.name}`,
+                          user.total,
+                      ]),
+                  ]
+                : [[t('Status'), t('Unavailable')]],
+        },
+        {
             title: t('Console settings'),
             icon: 'pi pi-sliders-h',
             rows: [

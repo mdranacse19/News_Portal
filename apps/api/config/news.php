@@ -103,6 +103,33 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | AI writing assistant
+    |--------------------------------------------------------------------------
+    |
+    | Suggestions for the article editor through the Laravel AI SDK. Off until
+    | enabled and the provider's API key (config/ai.php) is set. Story text is
+    | sent to the provider, so check its data terms before enabling.
+    |
+    */
+
+    'ai' => [
+        'enabled' => (bool) env('AI_ASSISTANT_ENABLED', false),
+        // openai | anthropic | gemini (any text provider in config/ai.php works).
+        'provider' => (string) env('AI_ASSISTANT_PROVIDER', 'openai'),
+        // Empty = the provider's default text model.
+        'model' => env('AI_ASSISTANT_MODEL') ?: null,
+        // Tried in order when the main provider is rate limited or down.
+        'failover' => array_values(array_filter(array_map('trim', explode(',', (string) env('AI_ASSISTANT_FAILOVER', ''))))),
+        'timeout' => (int) env('AI_ASSISTANT_TIMEOUT', 60),
+        // Longer story text is cut before it is sent.
+        'max_input_chars' => (int) env('AI_ASSISTANT_MAX_INPUT_CHARS', 12000),
+        'per_minute' => (int) env('AI_ASSISTANT_PER_MINUTE', 20),
+        // Requests per user per day (0 = unlimited).
+        'daily_limit' => (int) env('AI_ASSISTANT_DAILY_LIMIT', 200),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Listing limits
     |--------------------------------------------------------------------------
     */

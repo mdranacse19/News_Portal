@@ -12,6 +12,7 @@ import Textarea from 'primevue/textarea';
 import ToggleSwitch from 'primevue/toggleswitch';
 import { useConfirm } from 'primevue/useconfirm';
 import { computed, ref } from 'vue';
+import AiAssistant from '@/components/articles/AiAssistant.vue';
 import FormField from '@/components/content/FormField.vue';
 import LocaleTabs from '@/components/content/LocaleTabs.vue';
 import RichEditor from '@/components/content/RichEditor.vue';
@@ -22,6 +23,7 @@ import { destroy, index as articlesIndex, preview } from '@/routes/articles';
 import { restore as restoreRevision } from '@/routes/articles/revisions';
 import { search as searchTags } from '@/routes/tags';
 import type {
+    AiStoryFields,
     ArticleStatus,
     MediaItem,
     Option,
@@ -134,6 +136,22 @@ function submit(): void {
     })).submit(props.action.method, props.action.url, { preserveScroll: true });
 }
 
+const aiEnabled = computed(() => !!page.props.ai?.enabled);
+
+function applyAi(locale: string, values: Partial<AiStoryFields>): void {
+    Object.assign(form.translations[locale], values);
+}
+
+function addAiTags(tags: Option[], newTags: string[]): void {
+    const chosen = new Set(form.tags.map((t) => t.label.toLowerCase()));
+    const additions: TagChoice[] = [
+        ...tags,
+        ...newTags.map((label) => ({ value: null, label, isNew: true })),
+    ].filter((t) => !chosen.has(t.label.toLowerCase()));
+
+    form.tags = [...form.tags, ...additions];
+}
+
 function error(key: string): string | undefined {
     return (form.errors as Record<string, string | undefined>)[key];
 }
@@ -188,7 +206,7 @@ function seoPreview(locale: string) {
             0,
             170,
         ),
-        url: `${frontendUrl.replace(/^https?:\/\//, '')}/${locale}/…/${t.slug || 'slug'}`,
+        url: `${frontendUrl.replace(/^https?:\/\//, '')}${locale === page.props.content.defaultLocale ? '' : `/${locale}`}/…/${t.slug || 'slug'}`,
     };
 }
 
@@ -240,6 +258,17 @@ function restore(revision: Revision): void {
                     >
                         <template #default="{ locale }">
                             <div class="space-y-4">
+                                <AiAssistant
+                                    v-if="aiEnabled"
+                                    :locale="locale"
+                                    :translations="form.translations"
+                                    :can-create-tags="can.create_tags"
+                                    @apply="(values) => applyAi(locale, values)"
+                                    @add-tags="addAiTags"
+                                    @set-category="
+                                        (id) => (form.category_id = id)
+                                    "
+                                />
                                 <FormField
                                     label="Headline"
                                     :input-id="`title-${locale}`"
@@ -322,6 +351,7 @@ function restore(revision: Revision): void {
                                     <RichEditor
                                         :id="`body-${locale}`"
                                         v-model="form.translations[locale].body"
+                                        :ai-locale="locale"
                                         :invalid="
                                             !!error(
                                                 `translations.${locale}.body`,

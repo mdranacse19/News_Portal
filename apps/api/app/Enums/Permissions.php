@@ -51,6 +51,12 @@ enum Permissions: string
     #[Abilities(['access', 'create', 'update', 'delete'])]
     case BREAKING_NEWS = 'breaking_news';
 
+    #[Module('AI Assistant')]
+    #[Group('Content')]
+    #[Description('Use AI suggestions in the article editor. "Draft" writes a full story from notes.')]
+    #[Abilities(['access', 'draft'])]
+    case AI_ASSISTANT = 'ai_assistant';
+
     /*
     |--------------------------------------------------------------------------
     | MEDIA

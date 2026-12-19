@@ -239,6 +239,23 @@
 
 ---
 
+## Phase 8 — AI writing assistant
+
+**Goal:** Suggestions in the article editor that a person always reviews; nothing is saved or published by the AI.
+
+- [x] **P8.1** Laravel AI SDK (`laravel/ai`) with OpenAI, Anthropic or Gemini chosen in `.env` (`AI_ASSISTANT_*`), optional failover chain; off by default
+- [x] **P8.2** `ai_assistant` permission (`access`, `draft`); Admin and Editor get both, Reporter gets `access` (data migration for existing roles)
+- [x] **P8.3** Seven structured agents with newsroom rules: headlines + kicker, summary, SEO title/description, translate bn↔en, rewrite selection, tags + category, draft from notes
+- [x] **P8.4** `WritingAssistant` service: input cut-off, length limits matching the article form, purified HTML, tag/category matching, per-user daily cap, usage log without story text
+- [x] **P8.5** Dashboard endpoints under `/dashboard/ai/*` with form requests and a per-minute rate limit
+- [x] **P8.6** Editor UI: AI panel per language tab, **Rewrite** button on the body toolbar, draft-from-notes dialog, confirmation before replacing filled fields
+- [x] **P8.7** Developer Console → Overview: 30-day usage, tokens, per-tool counts and top users
+- [x] **P8.8** Pest tests with `Agent::fake` (every tool, permissions, limits, sanitising, provider failure); playbook and operations docs
+
+**Exit criteria:** With a provider key set, an Editor can get each suggestion and apply it in one click; with the assistant off, the editor looks and behaves as before.
+
+---
+
 ## Admin sidebar (implementation checklist)
 
 Mirror as nav groups when wiring the dashboard:
@@ -260,7 +277,6 @@ Mirror as nav groups when wiring the dashboard:
 - [ ] Reader accounts / comments / paywall
 - [ ] Native mobile apps
 - [ ] Multi-publication tenancy (Spatie teams)
-- [ ] AI writing assistant
 - [ ] Live blogs / election modules
 
 ---

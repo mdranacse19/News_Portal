@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Dashboard\Appearance\AppearanceController;
+use App\Http\Controllers\Dashboard\Content\AiAssistantController;
 use App\Http\Controllers\Dashboard\Content\ArticleController;
 use App\Http\Controllers\Dashboard\Content\AuthorController;
 use App\Http\Controllers\Dashboard\Content\BreakingNewsController;
@@ -75,6 +76,16 @@ Route::prefix('dashboard')->middleware(['auth', 'verified', 'active', 'second-fa
         Route::post('articles/{article}/revisions/{revision}/restore', [ArticleController::class, 'restoreRevision'])
             ->name('articles.revisions.restore');
         Route::resource('articles', ArticleController::class)->except(['show']);
+    });
+
+    Route::middleware(['can:ai_assistant_access', 'throttle:ai-assistant'])->prefix('ai')->name('ai.')->group(function () {
+        Route::post('headlines', [AiAssistantController::class, 'headlines'])->name('headlines');
+        Route::post('summary', [AiAssistantController::class, 'summary'])->name('summary');
+        Route::post('seo', [AiAssistantController::class, 'seo'])->name('seo');
+        Route::post('tags', [AiAssistantController::class, 'tags'])->name('tags');
+        Route::post('translate', [AiAssistantController::class, 'translate'])->name('translate');
+        Route::post('rewrite', [AiAssistantController::class, 'rewrite'])->name('rewrite');
+        Route::post('draft', [AiAssistantController::class, 'draft'])->middleware('can:ai_assistant_draft')->name('draft');
     });
 
     Route::middleware('can:category_access')->group(function () {

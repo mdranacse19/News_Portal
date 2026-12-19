@@ -34,3 +34,31 @@ export type Translations<F extends string> = Record<
     string,
     Record<F, string | null>
 >;
+
+/** AI writing assistant (shared prop and endpoint payloads). */
+export type AiSettings = { enabled: boolean; canDraft: boolean };
+
+export type AiRewriteAction =
+    | 'improve'
+    | 'shorten'
+    | 'expand'
+    | 'grammar'
+    | 'formal'
+    | 'simple';
+
+export type AiDraftLength = 'short' | 'standard' | 'long';
+
+export type AiStoryFields = {
+    title: string;
+    kicker: string;
+    summary: string;
+    body: string;
+    seo_title: string;
+    seo_description: string;
+};
+
+export type AiTagSuggestions = {
+    tags: Option[];
+    new_tags: string[];
+    category: Option | null;
+};

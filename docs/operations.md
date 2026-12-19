@@ -135,7 +135,30 @@ Put a CDN in front of the media disk and set `ASSET_URL`/the disk URL to the CDN
 | Errors and logs | Developer Console → Logs; ship `storage/logs` to your log service |
 | Uptime | Point the monitor at `/health` and at `NUXT_PUBLIC_SITE_URL/` |
 
-## 6. Developer Console review (Phase 6)
+## 6. AI writing assistant
+
+Off until `AI_ASSISTANT_ENABLED=true` **and** the chosen provider's API key is set; until then the admin shows no AI buttons and `/dashboard/ai/*` answers 503.
+It uses the [Laravel AI SDK](https://laravel.com/docs/ai-sdk) (`config/ai.php` for providers, `config/news.php` → `ai` for the newsroom settings).
+
+| Setting (`apps/api/.env`) | Default | Notes |
+|---|---|---|
+| `AI_ASSISTANT_ENABLED` | `false` | Master switch |
+| `AI_ASSISTANT_PROVIDER` | `openai` | `openai`, `anthropic` or `gemini` |
+| `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` / `GEMINI_API_KEY` | empty | Only the chosen provider's key is required |
+| `AI_ASSISTANT_MODEL` | provider default | e.g. a cheaper model for the newsroom |
+| `AI_ASSISTANT_FAILOVER` | empty | Comma list of providers tried when the main one is rate limited or down (each needs its key) |
+| `AI_ASSISTANT_TIMEOUT` | `60` | Seconds per request |
+| `AI_ASSISTANT_MAX_INPUT_CHARS` | `12000` | Longer story text is cut before it is sent (caps cost) |
+| `AI_ASSISTANT_PER_MINUTE` | `20` | Per user; 429 above it |
+| `AI_ASSISTANT_DAILY_LIMIT` | `200` | Per user per day, failed calls included; `0` = unlimited |
+
+* **Enabling**: set the values, `php artisan config:cache`, then `php artisan migrate --force` once. The migrations create `ai_usage_logs` and grant the new `ai_assistant_access` / `ai_assistant_draft` permissions (Admin and Editor: both; Reporter: access). Adjust them under *Roles & Permissions*.
+* **Privacy**: the story text in the editor is sent to the provider. Check the provider's data-retention terms (API data is usually not used for training, but confirm) before switching it on, and tell the newsroom (see [playbooks.md](playbooks.md#using-the-ai-assistant)).
+* **Cost**: every request is logged in `ai_usage_logs` with user, tool, provider, model and token counts, never the text. Developer Console → Overview shows the last 30 days: requests, failures, tokens in/out, per-tool counts and top users. Compare tokens with the provider's price list monthly.
+* **Safety**: answers are suggestions only and are never saved by the server; HTML from translations and drafts goes through the same purifier as saved articles, and field lengths are clipped to the article form's limits.
+* **Failures**: a provider error answers 502 with a friendly message and writes a `warning` log line (`AI assistant request failed`) with the tool and error; check the key, the provider's status page and the failover list.
+
+## 7. Developer Console review (Phase 6)
 
 Findings from the review, and what changed:
 

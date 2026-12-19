@@ -80,7 +80,7 @@ class RoleService
             self::EDITOR => [
                 'description' => 'Edits and publishes stories, manages media and the homepage.',
                 'permissions' => [
-                    ...$prefixed(['article', 'category', 'tag', 'author', 'breaking_news', 'media', 'gallery_photo', 'gallery_video', 'homepage_section']),
+                    ...$prefixed(['article', 'category', 'tag', 'author', 'breaking_news', 'media', 'gallery_photo', 'gallery_video', 'homepage_section', 'ai_assistant']),
                     'contact_message_access',
                     'activity_log_access',
                 ],
@@ -91,6 +91,7 @@ class RoleService
                     'article_access', 'article_create', 'article_update',
                     'tag_access', 'tag_create',
                     'media_access', 'media_upload',
+                    'ai_assistant_access',
                 ],
             ],
             self::MODERATOR => [

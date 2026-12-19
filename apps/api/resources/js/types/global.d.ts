@@ -1,5 +1,6 @@
 import type { Directive } from 'vue';
 import type { Auth, ContentSettings } from '@/types/auth';
+import type { AiSettings } from '@/types/content';
 
 export type SharedNavCounts = {
     review: number;
@@ -26,6 +27,7 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             content: ContentSettings;
+            ai?: AiSettings;
             navCounts?: SharedNavCounts;
             sidebarOpen: boolean;
             [key: string]: unknown;
