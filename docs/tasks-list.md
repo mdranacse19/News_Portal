@@ -244,13 +244,13 @@
 Mirror as nav groups when wiring the dashboard:
 
 - [x] Dashboard (KPIs)
-- [ ] Content — Articles, Categories, Tags, Authors, Breaking
-- [ ] Media — Library, Photo galleries, Video galleries
-- [ ] Homepage — Sections, Featured slots
-- [ ] Monetization — Banners, Ads, AdSense
-- [ ] Engagement — Contact messages
+- [x] Content — Articles, Categories, Tags, Authors, Breaking
+- [x] Media — Library, Photo galleries, Video galleries
+- [x] Homepage — Sections, Featured slots
+- [x] Monetization — Banners, Ads, AdSense
+- [x] Engagement — Contact messages
 - [x] Users — Users, Roles
-- [ ] Settings — Site, SEO, Analytics, Social, Integrations
+- [x] Settings — Site, SEO, Analytics, Social, Integrations
 - [x] Developer Console — Developer only
 
 ---
