@@ -36,7 +36,21 @@ export type Translations<F extends string> = Record<
 >;
 
 /** AI writing assistant (shared prop and endpoint payloads). */
-export type AiSettings = { enabled: boolean; canDraft: boolean };
+export type AiTool =
+    | 'headlines'
+    | 'summary'
+    | 'seo'
+    | 'tags'
+    | 'translate'
+    | 'rewrite'
+    | 'draft';
+
+/** `tools` lists the tools an admin has left switched on. */
+export type AiSettings = {
+    enabled: boolean;
+    canDraft: boolean;
+    tools: AiTool[];
+};
 
 export type AiRewriteAction =
     | 'improve'

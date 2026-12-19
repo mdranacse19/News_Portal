@@ -2,8 +2,7 @@
 
 namespace App\Services\Developer;
 
-use App\Models\AiUsageLog;
-use App\Services\Ai\WritingAssistant;
+use App\Services\Ai\AiUsageReport;
 use App\Services\Backup\DatabaseBackupService;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\DB;
@@ -62,7 +61,7 @@ class SystemOverview
                 'count' => count($this->logs->files()),
                 'size' => array_sum(array_column($this->logs->files(), 'size')),
             ]),
-            'ai' => $this->probe(fn () => $this->aiUsage()),
+            'ai' => $this->probe(fn () => app(AiUsageReport::class)->summary()),
             'tools' => [
                 'sql_write_enabled' => (bool) config('developer.sql.write_enabled'),
                 'sql_max_rows' => (int) config('developer.sql.max_rows'),
@@ -72,33 +71,6 @@ class SystemOverview
                 'impersonation_ttl_minutes' => (int) config('developer.impersonation.ttl_minutes'),
                 'daily_backup' => (bool) config('developer.backup.daily'),
             ],
-        ];
-    }
-
-    /**
-     * AI assistant usage over the last 30 days (counts and tokens only).
-     *
-     * @return array<string, mixed>
-     */
-    protected function aiUsage(): array
-    {
-        $recent = AiUsageLog::query()->where('created_at', '>=', now()->subDays(30));
-
-        return [
-            'enabled' => app(WritingAssistant::class)->enabled(),
-            'provider' => config('news.ai.provider'),
-            'model' => config('news.ai.model'),
-            'daily_limit' => (int) config('news.ai.daily_limit'),
-            'requests' => (clone $recent)->count(),
-            'failed' => (clone $recent)->where('succeeded', false)->count(),
-            'input_tokens' => (int) (clone $recent)->sum('input_tokens'),
-            'output_tokens' => (int) (clone $recent)->sum('output_tokens'),
-            'by_tool' => (clone $recent)->selectRaw('tool, COUNT(*) as total')->groupBy('tool')->orderByDesc('total')->orderBy('tool')
-                ->pluck('total', 'tool')->map(fn (mixed $total): int => (int) $total)->all(),
-            'top_users' => (clone $recent)->whereNotNull('user_id')->with('user:id,name')
-                ->selectRaw('user_id, COUNT(*) as total')->groupBy('user_id')->orderByDesc('total')->limit(5)->get()
-                ->map(fn (AiUsageLog $row): array => ['name' => $row->user->name ?? '#'.$row->user_id, 'total' => (int) $row->getAttribute('total')])
-                ->all(),
         ];
     }
 

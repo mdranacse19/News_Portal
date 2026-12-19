@@ -16,6 +16,7 @@ import {
     Settings,
     ShieldCheck,
     Siren,
+    Sparkles,
     Tags,
     Terminal,
     Users,
@@ -37,6 +38,7 @@ import {
 import { hasPermission, isDeveloper } from '@/lib/authorization';
 import { dashboard } from '@/routes';
 import { index as advertisementsIndex } from '@/routes/advertisements';
+import { index as aiAssistantIndex } from '@/routes/ai-assistant';
 import { index as appearanceIndex } from '@/routes/appearance';
 import { index as articlesIndex } from '@/routes/articles';
 import { index as authorsIndex } from '@/routes/authors';
@@ -177,6 +179,12 @@ const groups = computed<NavGroup[]>(() => [
                     'adsense_access',
                     'seo_access',
                 ],
+            },
+            {
+                title: 'AI Assistant',
+                href: aiAssistantIndex(),
+                icon: Sparkles,
+                permission: 'ai_assistant_manage',
             },
             {
                 title: 'Users',

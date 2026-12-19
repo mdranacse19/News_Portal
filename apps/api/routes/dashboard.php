@@ -18,6 +18,7 @@ use App\Http\Controllers\Dashboard\Developer\ImpersonationController;
 use App\Http\Controllers\Dashboard\Engagement\ContactMessageController;
 use App\Http\Controllers\Dashboard\Monetization\AdvertisementController;
 use App\Http\Controllers\Dashboard\Monetization\BannerController;
+use App\Http\Controllers\Dashboard\Settings\AiAssistantSettingsController;
 use App\Http\Controllers\Dashboard\Settings\SiteSettingsController;
 use App\Http\Controllers\Dashboard\User\RoleController;
 use App\Http\Controllers\Dashboard\User\UserController;
@@ -86,6 +87,16 @@ Route::prefix('dashboard')->middleware(['auth', 'verified', 'active', 'second-fa
         Route::post('translate', [AiAssistantController::class, 'translate'])->name('translate');
         Route::post('rewrite', [AiAssistantController::class, 'rewrite'])->name('rewrite');
         Route::post('draft', [AiAssistantController::class, 'draft'])->middleware('can:ai_assistant_draft')->name('draft');
+    });
+
+    // AI Assistant settings: provider, keys, limits, tool switches.
+    Route::middleware('can:ai_assistant_manage')->prefix('ai-assistant')->name('ai-assistant.')->group(function () {
+        Route::get('/', [AiAssistantSettingsController::class, 'index'])->name('index');
+        Route::put('/', [AiAssistantSettingsController::class, 'update'])->name('update');
+        Route::delete('/', [AiAssistantSettingsController::class, 'reset'])->name('reset');
+        Route::post('test', [AiAssistantSettingsController::class, 'test'])->middleware('throttle:6,1')->name('test');
+        Route::put('keys/{provider}', [AiAssistantSettingsController::class, 'saveKey'])->middleware('throttle:10,1')->name('keys.update');
+        Route::delete('keys/{provider}', [AiAssistantSettingsController::class, 'removeKey'])->middleware('throttle:10,1')->name('keys.destroy');
     });
 
     Route::middleware('can:category_access')->group(function () {

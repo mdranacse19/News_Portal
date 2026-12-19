@@ -64,7 +64,7 @@ Permissions are defined in `app/Enums/Permissions.php`; run `php artisan db:seed
 The Developer Console (`/dashboard/developer`) is only visible to the Developer role and is configured with the `DEVELOPER_*` env flags (`config/developer.php`).
 
 The **AI writing assistant** in the article editor (headlines, summary, SEO, translation, rewrite, tags, draft from notes) uses the [Laravel AI SDK](https://laravel.com/docs/ai-sdk) and is off by default.
-To try it, set `AI_ASSISTANT_ENABLED=true`, `AI_ASSISTANT_PROVIDER` (`openai`, `anthropic` or `gemini`) and that provider's key (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY` or `GEMINI_API_KEY`).
+To try it, run the migrations and open **Administration → AI Assistant** (Admin): add a provider key, press *Test connection*, switch it on and save. Alternatively set `AI_ASSISTANT_ENABLED=true`, `AI_ASSISTANT_PROVIDER` (`openai`, `anthropic` or `gemini`) and that provider's key (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY` or `GEMINI_API_KEY`) in `.env`; saved panel values override these, and `AI_ASSISTANT_LOCK_ENV=true` ignores the panel.
 Limits, privacy and cost tracking are in [`docs/operations.md`](docs/operations.md#6-ai-writing-assistant); the newsroom guide is in [`docs/playbooks.md`](docs/playbooks.md#using-the-ai-assistant).
 
 Quality gate:

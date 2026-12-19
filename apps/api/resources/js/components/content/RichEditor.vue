@@ -130,7 +130,12 @@ function insertImage(media: MediaItem): void {
 
 // AI rewrite of the selected passage.
 const page = usePage();
-const aiEnabled = computed(() => !!props.aiLocale && !!page.props.ai?.enabled);
+const aiEnabled = computed(
+    () =>
+        !!props.aiLocale &&
+        !!page.props.ai?.enabled &&
+        !!page.props.ai.tools?.includes('rewrite'),
+);
 const rewrite = ref<{
     from: number;
     to: number;

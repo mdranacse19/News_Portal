@@ -251,6 +251,8 @@
 - [x] **P8.6** Editor UI: AI panel per language tab, **Rewrite** button on the body toolbar, draft-from-notes dialog, confirmation before replacing filled fields
 - [x] **P8.7** Developer Console → Overview: 30-day usage, tokens, per-tool counts and top users
 - [x] **P8.8** Pest tests with `Agent::fake` (every tool, permissions, limits, sanitising, provider failure); playbook and operations docs
+- [x] **P8.9** Administration → **AI Assistant** panel (`ai_assistant_manage`, Admin by default): provider, model, backup providers, per-tool switches, limits, house-style notes, usage, **Test connection**
+- [x] **P8.10** API keys saved from the panel: encrypted, write-only (last four shown), password to change, never in the activity log; `.env` stays the fallback and `AI_ASSISTANT_LOCK_ENV` makes the panel read-only
 
 **Exit criteria:** With a provider key set, an Editor can get each suggestion and apply it in one click; with the assistant off, the editor looks and behaves as before.
 

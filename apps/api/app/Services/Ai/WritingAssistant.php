@@ -33,11 +33,51 @@ class WritingAssistant
     /** Field limits, matching ArticleRequest. */
     private const LIMITS = ['title' => 255, 'kicker' => 80, 'summary' => 600, 'seo_title' => 70, 'seo_description' => 170];
 
+    /** Switched on and the chosen provider has a key (saved in the panel or in `.env`). */
     public function enabled(): bool
     {
-        $provider = (string) config('news.ai.provider');
+        return AiSettings::enabled() && AiSettings::hasKey(AiSettings::provider());
+    }
 
-        return (bool) config('news.ai.enabled') && filled(config("ai.providers.{$provider}.key"));
+    /**
+     * Sends one tiny request with the current settings so an admin can check the key.
+     * Works while the assistant is switched off and reports the provider's problem.
+     *
+     * @return array{ok: bool, provider: string, model: string|null, ms: int, message: string}
+     */
+    public function test(User $user): array
+    {
+        $provider = AiSettings::provider();
+        $label = AiSettings::PROVIDERS[$provider] ?? $provider;
+        $result = fn (bool $ok, string $message, ?string $model = null, int $ms = 0): array => [
+            'ok' => $ok, 'provider' => $provider, 'model' => $model ?? AiSettings::model(), 'ms' => $ms, 'message' => $message,
+        ];
+
+        if (! AiSettings::hasKey($provider)) {
+            return $result(false, "No API key is set for {$label}.");
+        }
+
+        AiSettings::configureSdk();
+        $started = hrtime(true);
+
+        try {
+            $response = (new SummaryAgent('en'))->prompt(
+                "Story:\nThe city council met on Monday and approved a plan to build a new bridge over the river.",
+                timeout: AiSettings::timeout(),
+            );
+        } catch (Throwable $exception) {
+            $this->log($user, 'test', null, false);
+            Log::warning('AI assistant connection test failed', ['provider' => $provider, 'user_id' => $user->id, 'error' => $exception->getMessage()]);
+
+            $message = Str::limit(str_replace((string) AiSettings::apiKey($provider), '••••', $exception->getMessage()), 240);
+
+            return $result(false, $message !== '' ? $message : "{$label} did not respond.");
+        }
+
+        $this->log($user, 'test', $response, true);
+        $model = $response->meta->model ?? null;
+
+        return $result(true, "{$label} answered.", is_string($model) ? $model : null, (int) round((hrtime(true) - $started) / 1_000_000));
     }
 
     /**
@@ -212,14 +252,20 @@ class WritingAssistant
             throw AssistantException::unavailable();
         }
 
-        $limit = (int) config('news.ai.daily_limit');
+        if (! AiSettings::toolEnabled($tool)) {
+            throw AssistantException::toolDisabled();
+        }
+
+        $limit = AiSettings::dailyLimit();
 
         if ($limit > 0 && $this->usedToday($user) >= $limit) {
             throw AssistantException::dailyLimitReached($limit);
         }
 
+        AiSettings::configureSdk();
+
         try {
-            $response = $agent->prompt($prompt, timeout: (int) config('news.ai.timeout'));
+            $response = $agent->prompt($prompt, timeout: AiSettings::timeout());
         } catch (Throwable $exception) {
             $this->log($user, $tool, null, false);
             Log::warning('AI assistant request failed', ['tool' => $tool, 'user_id' => $user->id, 'error' => $exception->getMessage()]);
@@ -240,8 +286,8 @@ class WritingAssistant
         AiUsageLog::query()->create([
             'user_id' => $user->id,
             'tool' => $tool,
-            'provider' => $meta->provider ?? config('news.ai.provider'),
-            'model' => $meta->model ?? config('news.ai.model'),
+            'provider' => $meta->provider ?? AiSettings::provider(),
+            'model' => $meta->model ?? AiSettings::model(),
             'input_tokens' => $usage->inputTokens ?? 0,
             'output_tokens' => $usage->outputTokens ?? 0,
             'succeeded' => $succeeded,
@@ -296,6 +342,6 @@ class WritingAssistant
 
     private function maxInput(): int
     {
-        return max(500, (int) config('news.ai.max_input_chars'));
+        return AiSettings::maxInputChars();
     }
 }

@@ -2,6 +2,8 @@
 
 namespace App\Ai\Agents;
 
+use App\Services\Ai\AiSettings;
+
 /**
  * Shared newsroom rules and provider selection for the writing assistant agents.
  */
@@ -14,10 +16,10 @@ trait NewsroomInstructions
      */
     public function provider(): array
     {
-        $providers = [(string) config('news.ai.provider') => config('news.ai.model')];
+        $providers = [AiSettings::provider() => AiSettings::model()];
 
-        foreach ((array) config('news.ai.failover') as $fallback) {
-            $providers[(string) $fallback] ??= null;
+        foreach (AiSettings::failover() as $fallback) {
+            $providers[$fallback] ??= null;
         }
 
         return $providers;
@@ -36,12 +38,20 @@ trait NewsroomInstructions
     {
         $language = $this->languageName($locale);
 
-        return <<<TEXT
+        $rules = <<<TEXT
             You assist journalists at a bilingual (Bengali and English) news portal in Bangladesh.
             House style: clear, neutral and factual, in the manner of BBC News Bangla; short sentences; active voice; no sensationalism or clickbait.
             Write in {$language} only, unless the task explicitly says otherwise.
             Never invent facts, names, quotes, numbers, dates or places that are not in the material you are given. If something is missing, leave it out.
             Do not add commentary about yourself or the task. Return only the requested fields.
             TEXT;
+
+        $notes = AiSettings::styleNotes();
+
+        if ($notes !== '') {
+            $rules .= "\n\nAdditional house rules from the editors (follow them unless they conflict with the rules above):\n".$notes;
+        }
+
+        return $rules;
     }
 }

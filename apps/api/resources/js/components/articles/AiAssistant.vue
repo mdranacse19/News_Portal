@@ -20,6 +20,7 @@ import {
 } from '@/routes/ai';
 import type {
     AiDraftLength,
+    AiTool,
     AiStoryFields,
     AiTagSuggestions,
     Option,
@@ -48,6 +49,16 @@ const page = usePage();
 const confirm = useConfirm();
 
 const canDraft = computed(() => !!page.props.ai?.canDraft);
+const tools = computed<AiTool[]>(() => page.props.ai?.tools ?? []);
+const has = (tool: AiTool): boolean => tools.value.includes(tool);
+/** Something to show: an admin may have switched every tool off. */
+const anyTool = computed(
+    () =>
+        canDraft.value ||
+        (['headlines', 'summary', 'seo', 'tags', 'translate'] as const).some(
+            has,
+        ),
+);
 const localeNames = computed(() => page.props.content.localeNames);
 const current = computed(() => props.translations[props.locale] ?? {});
 
@@ -267,6 +278,7 @@ function preview(html: string, size = 280): string {
 
 <template>
     <section
+        v-if="anyTool"
         class="rounded-lg border border-dashed border-border bg-muted/30 p-3"
         :aria-label="`AI assistant (${localeNames[locale] ?? locale})`"
         data-test="ai-assistant"
@@ -279,6 +291,7 @@ function preview(html: string, size = 280): string {
                 AI assistant
             </span>
             <Button
+                v-if="has('headlines')"
                 label="Headlines"
                 size="small"
                 severity="secondary"
@@ -288,6 +301,7 @@ function preview(html: string, size = 280): string {
                 @click="suggestHeadlines"
             />
             <Button
+                v-if="has('summary')"
                 label="Summary"
                 size="small"
                 severity="secondary"
@@ -297,6 +311,7 @@ function preview(html: string, size = 280): string {
                 @click="suggestSummary"
             />
             <Button
+                v-if="has('seo')"
                 label="SEO"
                 size="small"
                 severity="secondary"
@@ -306,6 +321,7 @@ function preview(html: string, size = 280): string {
                 @click="suggestSeo"
             />
             <Button
+                v-if="has('tags')"
                 label="Tags & category"
                 size="small"
                 severity="secondary"
@@ -315,7 +331,7 @@ function preview(html: string, size = 280): string {
                 @click="suggestTags"
             />
             <Button
-                v-if="translateFrom"
+                v-if="translateFrom && has('translate')"
                 :label="`Translate from ${localeNames[translateFrom] ?? translateFrom}`"
                 size="small"
                 severity="secondary"

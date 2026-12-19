@@ -22,6 +22,7 @@ use App\Models\Setting;
 use App\Models\Tag;
 use App\Models\TagTranslation;
 use App\Models\User;
+use App\Services\Ai\AiSettings;
 use App\Services\PublicApi\PublicCache;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -95,7 +96,7 @@ class AppServiceProvider extends ServiceProvider
             Limit::perDay((int) config('news.contact_rate_limit.per_day', 20))->by('contact-day:'.$request->ip()),
         ]);
 
-        RateLimiter::for('ai-assistant', fn (Request $request): Limit => Limit::perMinute((int) config('news.ai.per_minute', 20))
+        RateLimiter::for('ai-assistant', fn (Request $request): Limit => Limit::perMinute(AiSettings::perMinute())
             ->by('ai-assistant:'.($request->user()?->getAuthIdentifier() ?? $request->ip()))
             ->response(fn () => response()->json(['message' => 'Too many AI requests. Wait a minute and try again.'], 429)));
     }

@@ -53,8 +53,8 @@ enum Permissions: string
 
     #[Module('AI Assistant')]
     #[Group('Content')]
-    #[Description('Use AI suggestions in the article editor. "Draft" writes a full story from notes.')]
-    #[Abilities(['access', 'draft'])]
+    #[Description('Use AI suggestions in the article editor. "Draft" writes a full story from notes; "Manage" opens the AI Assistant settings (provider, API keys, limits).')]
+    #[Abilities(['access', 'draft', 'manage'])]
     case AI_ASSISTANT = 'ai_assistant';
 
     /*

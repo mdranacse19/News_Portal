@@ -76,6 +76,7 @@ Everything an Editor does, plus:
   * *Analytics*: GA4 / GTM IDs. Keep *Require consent* on unless legal advice says otherwise.
   * *AdSense* and **Advertisements / Banners**: slots, schedules and where each shows. Always check a new ad on the live site on a phone.
   * *SEO*: site name, default title and description (used when a page has none), default share image.
+* **AI Assistant** (*Administration → AI Assistant*): choose the provider and model, save the API key (write-only; your password is asked), set per-person daily limits, switch individual tools off (for example *Draft from notes*) and add house-style rules. Press **Test connection** after changing a key. The usage box shows requests and tokens for the last 30 days, which is what the provider bills.
 * **Activity log**: who changed what and when.
 
 **Weekly**: review user accounts, check the contact inbox is empty, and look at the health page with your developer (see [operations.md](operations.md)).

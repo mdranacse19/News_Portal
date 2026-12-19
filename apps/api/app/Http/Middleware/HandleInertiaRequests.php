@@ -7,6 +7,7 @@ use App\Models\Article;
 use App\Models\BreakingNews;
 use App\Models\ContactMessage;
 use App\Models\User;
+use App\Services\Ai\AiSettings;
 use App\Services\Ai\WritingAssistant;
 use App\Services\Developer\ImpersonationService;
 use App\Services\RoleService;
@@ -53,7 +54,8 @@ class HandleInertiaRequests extends Middleware
             ],
             'ai' => fn (): array => [
                 'enabled' => $user?->can('ai_assistant_access') === true && app(WritingAssistant::class)->enabled(),
-                'canDraft' => $user?->can('ai_assistant_draft') === true,
+                'canDraft' => $user?->can('ai_assistant_draft') === true && AiSettings::toolEnabled('draft'),
+                'tools' => AiSettings::tools(),
             ],
             'navCounts' => fn (): array => $this->navCounts($user),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',

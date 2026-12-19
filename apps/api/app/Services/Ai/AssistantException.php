@@ -20,6 +20,11 @@ class AssistantException extends RuntimeException
         return new self('The AI assistant is not switched on for this site.', 503);
     }
 
+    public static function toolDisabled(): self
+    {
+        return new self('This AI tool has been switched off by an administrator.', 403);
+    }
+
     public static function dailyLimitReached(int $limit): self
     {
         return new self("You have used today's {$limit} AI requests. Try again tomorrow.", 429);

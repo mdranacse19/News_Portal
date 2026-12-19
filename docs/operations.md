@@ -137,8 +137,20 @@ Put a CDN in front of the media disk and set `ASSET_URL`/the disk URL to the CDN
 
 ## 6. AI writing assistant
 
-Off until `AI_ASSISTANT_ENABLED=true` **and** the chosen provider's API key is set; until then the admin shows no AI buttons and `/dashboard/ai/*` answers 503.
-It uses the [Laravel AI SDK](https://laravel.com/docs/ai-sdk) (`config/ai.php` for providers, `config/news.php` → `ai` for the newsroom settings).
+Off until it is switched on **and** the chosen provider has an API key; until then the admin shows no AI buttons and `/dashboard/ai/*` answers 503.
+It uses the [Laravel AI SDK](https://laravel.com/docs/ai-sdk) (`config/ai.php` for providers, `config/news.php` → `ai` for the newsroom defaults).
+
+**Two ways to configure it**
+
+1. **Admin panel (recommended):** *Administration → AI Assistant* (permission `ai_assistant_manage`, Admin by default; not given to Editors). Provider, model, backup providers, per-tool switches, limits, house-style notes, **Test connection** and the 30-day usage live there. Changes apply at once; no deploy or config cache needed.
+2. **`.env`:** the table below. These values are the **defaults**; anything saved in the panel wins, and *Back to defaults* in the panel forgets the saved values again.
+
+**API keys** can be saved in the panel or set in `.env`. Saved keys:
+* are encrypted with `APP_KEY` in `ai_credentials`, never returned to the browser (the page shows only the last four characters), kept out of the activity log and the cache (only ciphertext is cached), and need the user's password to add, replace or remove;
+* take priority over a key from `.env` for the same provider; removing a saved key falls back to the `.env` one;
+* stop working if `APP_KEY` is changed. The assistant then reports "needs an API key" and the keys must be entered again.
+
+Set `AI_ASSISTANT_LOCK_ENV=true` (for example in production, where keys come from deployment secrets) to make the panel read-only and ignore everything saved in it; only `.env` counts.
 
 | Setting (`apps/api/.env`) | Default | Notes |
 |---|---|---|
@@ -152,9 +164,9 @@ It uses the [Laravel AI SDK](https://laravel.com/docs/ai-sdk) (`config/ai.php` f
 | `AI_ASSISTANT_PER_MINUTE` | `20` | Per user; 429 above it |
 | `AI_ASSISTANT_DAILY_LIMIT` | `200` | Per user per day, failed calls included; `0` = unlimited |
 
-* **Enabling**: set the values, `php artisan config:cache`, then `php artisan migrate --force` once. The migrations create `ai_usage_logs` and grant the new `ai_assistant_access` / `ai_assistant_draft` permissions (Admin and Editor: both; Reporter: access). Adjust them under *Roles & Permissions*.
+* **Enabling**: run `php artisan migrate --force` once, then open *Administration → AI Assistant*, add a key, press **Test connection**, switch it on and save (or set the `.env` values and `php artisan config:cache`). The migrations create `ai_usage_logs` and `ai_credentials` and grant the new permissions: `ai_assistant_access` / `ai_assistant_draft` to Admin and Editor, `ai_assistant_access` to Reporter, and `ai_assistant_manage` to Admin. Adjust them under *Roles & Permissions*.
 * **Privacy**: the story text in the editor is sent to the provider. Check the provider's data-retention terms (API data is usually not used for training, but confirm) before switching it on, and tell the newsroom (see [playbooks.md](playbooks.md#using-the-ai-assistant)).
-* **Cost**: every request is logged in `ai_usage_logs` with user, tool, provider, model and token counts, never the text. Developer Console → Overview shows the last 30 days: requests, failures, tokens in/out, per-tool counts and top users. Compare tokens with the provider's price list monthly.
+* **Cost**: every request is logged in `ai_usage_logs` with user, tool, provider, model and token counts, never the text. The AI Assistant panel (and Developer Console → Overview) shows the last 30 days: requests, failures, tokens in/out, per-tool counts and top users. *Test connection* requests count too (tool `test`). Compare tokens with the provider's price list monthly.
 * **Safety**: answers are suggestions only and are never saved by the server; HTML from translations and drafts goes through the same purifier as saved articles, and field lengths are clipped to the article form's limits.
 * **Failures**: a provider error answers 502 with a friendly message and writes a `warning` log line (`AI assistant request failed`) with the tool and error; check the key, the provider's status page and the failover list.
 

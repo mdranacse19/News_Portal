@@ -113,6 +113,10 @@ return [
     */
 
     'ai' => [
+        // These are the defaults. Admins with the ai_assistant_manage permission can override
+        // them (and save provider keys) in Administration > AI Assistant; see AiSettings.
+        // Set AI_ASSISTANT_LOCK_ENV=true to ignore the panel and use only these values.
+        'locked' => (bool) env('AI_ASSISTANT_LOCK_ENV', false),
         'enabled' => (bool) env('AI_ASSISTANT_ENABLED', false),
         // openai | anthropic | gemini (any text provider in config/ai.php works).
         'provider' => (string) env('AI_ASSISTANT_PROVIDER', 'openai'),
