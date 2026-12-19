@@ -52,7 +52,7 @@ class ImageVariantGenerator
             $encoded = $image->coverDown($width, $height)->encode(new WebpEncoder($quality, strip: true));
             $path = "{$base}-{$name}.webp";
 
-            $disk->put($path, $encoded->toString(), 'public');
+            $disk->put($path, $encoded->toString(), MediaFile::storageVisibility());
             $variants[$name] = $path;
         }
 

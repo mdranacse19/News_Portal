@@ -162,7 +162,22 @@ class SqlRunner
             return false;
         }
 
+        // MySQL runs the body of /*! ... */ comments, so it would hide from the checks below.
+        if (str_contains($statement, '/*!')) {
+            return false;
+        }
+
         $clean = strtolower(self::stripComments($statement));
+
+        // Reads server files.
+        if (preg_match('/\bload_file\s*\(/', $clean)) {
+            return false;
+        }
+
+        // WITH ... INSERT/UPDATE/DELETE (only MySQL/Postgres enforce a read-only transaction).
+        if ($keyword === 'with' && preg_match('/\)\s*(insert|update|delete|replace|merge)\b/', $clean)) {
+            return false;
+        }
 
         // SELECT ... INTO OUTFILE / DUMPFILE writes files; PRAGMA x = y changes settings.
         if (preg_match('/\binto\s+(outfile|dumpfile)\b/', $clean)) {

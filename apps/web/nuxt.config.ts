@@ -83,8 +83,28 @@ export default defineNuxtConfig({
         domains: ['localhost', '127.0.0.1'],
     },
 
+    // Server HTML is identical for every visitor (consent is resolved in the
+    // browser), so pages can be cached by Nitro and the CDN. Stale pages are
+    // served while a fresh copy renders in the background. Development renders
+    // every request.
     routeRules: {
         '/': { redirect: '/bn' },
+        ...(process.env.NODE_ENV === 'production'
+            ? {
+                  '/bn': { swr: 60 },
+                  '/en': { swr: 60 },
+                  '/*/category/**': { swr: 60 },
+                  '/*/tag/**': { swr: 120 },
+                  '/*/author/**': { swr: 300 },
+                  '/*/article/**': { swr: 120 },
+                  '/*/gallery': { swr: 120 },
+                  '/*/gallery/**': { swr: 300 },
+                  '/*/contact': { swr: 3600 },
+              }
+            : {}),
+        // Unpublished stories and search results are never shared.
+        '/*/preview/**': { headers: { 'cache-control': 'private, no-store' } },
+        '/*/search': { headers: { 'cache-control': 'private, no-cache' } },
     },
 
     typescript: {

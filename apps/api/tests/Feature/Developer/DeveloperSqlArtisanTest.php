@@ -30,6 +30,25 @@ test('statements are classified as read or write', function () {
         ->and(SqlRunner::isRead('PRAGMA writable_schema = 1'))->toBeFalse();
 });
 
+test('reads cannot smuggle writes past the classifier', function () {
+    expect(SqlRunner::isRead("SELECT * FROM users /*! INTO OUTFILE '/tmp/x' */"))->toBeFalse()
+        ->and(SqlRunner::isRead('/*!50000 DROP TABLE users */ SELECT 1'))->toBeFalse()
+        ->and(SqlRunner::isRead("SELECT LOAD_FILE('/etc/passwd')"))->toBeFalse()
+        ->and(SqlRunner::isRead('WITH old AS (SELECT id FROM users) DELETE FROM users WHERE id IN (SELECT id FROM old)'))->toBeFalse()
+        ->and(SqlRunner::isRead('SELECT 1 /* plain comment */'))->toBeTrue()
+        ->and(SqlRunner::isRead('WITH a AS (SELECT 1) SELECT * FROM a'))->toBeTrue();
+});
+
+test('a smuggled write is refused while writes are disabled', function () {
+    config(['developer.sql.write_enabled' => false]);
+
+    $this->actingAs($this->developer)
+        ->postJson(route('developer.sql'), ['sql' => 'WITH x AS (SELECT 1) DELETE FROM users'])
+        ->assertForbidden();
+
+    expect(User::query()->count())->toBe(1);
+});
+
 test('a read query returns columns and rows and is audited', function () {
     User::factory()->count(3)->create();
 

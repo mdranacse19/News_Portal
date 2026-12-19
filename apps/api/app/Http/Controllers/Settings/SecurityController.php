@@ -38,6 +38,7 @@ class SecurityController extends Controller
                     ->all()
                 : [],
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
+            'secondFactorRequired' => $request->user()->requiresSecondFactor() && ! $request->user()->hasSecondFactor(),
         ];
 
         if (Features::canManageTwoFactorAuthentication()) {

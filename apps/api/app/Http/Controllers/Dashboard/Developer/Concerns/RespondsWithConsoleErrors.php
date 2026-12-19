@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Dashboard\Developer\Concerns;
 use App\Services\Developer\ConsoleException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 trait RespondsWithConsoleErrors
 {
@@ -24,6 +25,11 @@ trait RespondsWithConsoleErrors
         // Reads go through PDO directly, so their SQL errors arrive unwrapped.
         if ($e instanceof \PDOException) {
             return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        // abort(404) from a service, e.g. an unknown backup file.
+        if ($e instanceof HttpExceptionInterface) {
+            return response()->json(['message' => $e->getMessage() ?: __('Not found.')], $e->getStatusCode());
         }
 
         report($e);

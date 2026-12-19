@@ -80,6 +80,8 @@ onBeforeUnmount(() => observer?.disconnect());
                             :alt="article.author.name"
                             width="44"
                             height="44"
+                            loading="lazy"
+                            decoding="async"
                             class="h-11 w-11 rounded-full object-cover"
                         >
                         <div class="text-sm">

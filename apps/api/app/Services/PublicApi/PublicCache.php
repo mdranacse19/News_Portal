@@ -3,6 +3,7 @@
 namespace App\Services\PublicApi;
 
 use App\Enums\ArticleStatus;
+use App\Jobs\WarmPublicCache;
 use App\Models\Advertisement;
 use App\Models\Article;
 use App\Models\ArticleTranslation;
@@ -69,6 +70,10 @@ class PublicCache
 
         if ($store->supportsTags()) {
             $store->tags($tags)->flush();
+
+            if (config('news.cache.warm_after_purge')) {
+                WarmPublicCache::dispatch();
+            }
         }
     }
 

@@ -78,6 +78,24 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
+     * Whether this account's role makes a second factor mandatory.
+     */
+    public function requiresSecondFactor(): bool
+    {
+        $roles = (array) config('security.two_factor.roles', []);
+
+        return config('security.two_factor.enforced') && $roles !== [] && $this->hasAnyRole($roles);
+    }
+
+    /**
+     * A confirmed authenticator app or a registered passkey.
+     */
+    public function hasSecondFactor(): bool
+    {
+        return $this->hasEnabledTwoFactorAuthentication() || $this->passkeys()->exists();
+    }
+
+    /**
      * @return list<string>
      */
     public function permissionNames(): array

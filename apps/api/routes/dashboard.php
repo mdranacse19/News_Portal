@@ -25,7 +25,7 @@ Route::post('dashboard/impersonation/leave', [ImpersonationController::class, 'l
     ->middleware('auth')
     ->name('impersonation.leave');
 
-Route::prefix('dashboard')->middleware(['auth', 'verified', 'active'])->group(function () {
+Route::prefix('dashboard')->middleware(['auth', 'verified', 'active', 'second-factor'])->group(function () {
     Route::get('/', DashboardController::class)->name('dashboard');
 
     // Developer Console (Developer role only, 404 for everyone else).

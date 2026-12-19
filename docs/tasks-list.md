@@ -196,28 +196,28 @@
 
 ### 6.1 Security
 
-- [ ] **P6.1** 2FA required for Admin/Developer
-- [ ] **P6.2** CSP + secure headers
-- [ ] **P6.3** Rate limits: login, contact, public API
-- [ ] **P6.4** XSS-safe article HTML (allowlist / purifier)
-- [ ] **P6.5** Upload validation; signed URLs for private media
-- [ ] **P6.6** Review Developer Console allowlists + SQL write gate + audit
+- [x] **P6.1** 2FA required for Admin/Developer
+- [x] **P6.2** CSP + secure headers
+- [x] **P6.3** Rate limits: login, contact, public API
+- [x] **P6.4** XSS-safe article HTML (allowlist / purifier)
+- [x] **P6.5** Upload validation; signed URLs for private media
+- [x] **P6.6** Review Developer Console allowlists + SQL write gate + audit
 
 ### 6.2 Performance
 
-- [ ] **P6.7** Redis page/fragment cache tuned for production TTLs
-- [ ] **P6.8** Eager loading + API pagination budgets
-- [ ] **P6.9** Nuxt ISR/SWR where appropriate
-- [ ] **P6.10** Image CDN variants + below-fold lazy load
-- [ ] **P6.11** Queues: image processing, email, cache warm, sitemap rebuild
-- [ ] **P6.12** MySQL slow-query review
+- [x] **P6.7** Redis page/fragment cache tuned for production TTLs
+- [x] **P6.8** Eager loading + API pagination budgets
+- [x] **P6.9** Nuxt ISR/SWR where appropriate
+- [x] **P6.10** Image CDN variants + below-fold lazy load
+- [x] **P6.11** Queues: image processing, email, cache warm, sitemap rebuild
+- [x] **P6.12** MySQL slow-query review
 
 ### 6.3 Ops
 
-- [ ] **P6.13** Scheduled Spatie DB backups + Dev Console restore path
-- [ ] **P6.14** Horizon for queues
-- [ ] **P6.15** Health check endpoint
-- [ ] **P6.16** Staging + production env parity docs
+- [x] **P6.13** Scheduled Spatie DB backups + Dev Console restore path
+- [x] **P6.14** Horizon for queues
+- [x] **P6.15** Health check endpoint
+- [x] **P6.16** Staging + production env parity docs
 
 **Exit criteria:** Security checklist passed; CWV budget defined; backups verified.
 

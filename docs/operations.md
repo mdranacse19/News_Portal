@@ -1,0 +1,143 @@
+# Operations guide
+
+How the News Portal runs outside a laptop: environments, hardening, performance budgets and runbooks.
+The checklist is [`tasks-list.md`](tasks-list.md); setup steps are in the root [`README.md`](../README.md).
+
+## 1. Environments
+
+Staging must behave like production. Only the values in the right-hand column of the table below may differ.
+
+| Setting (`apps/api/.env`) | Local | Staging | Production |
+|---|---|---|---|
+| `APP_ENV` / `APP_DEBUG` | `local` / `true` | `production` / `false` | `production` / `false` |
+| `APP_URL` | `http://localhost:8000` | staging admin URL (https) | admin URL (https) |
+| `FRONTEND_URL` | `http://localhost:3000` | staging site URL | public site URL |
+| `DB_*` | local MySQL | own MySQL (never production's) | production MySQL |
+| `CACHE_STORE`, `SESSION_DRIVER` | `redis` | `redis` | `redis` |
+| `QUEUE_CONNECTION` | `database` or `sync` | **`redis`** | **`redis`** |
+| `ADMIN_REQUIRE_2FA` | `false` | **`true`** | **`true`** |
+| `DEVELOPER_SQL_WRITE_ENABLED` | optional | `false` | `false` |
+| `DEVELOPER_DB_IMPORT_ENABLED` | optional | `true` while testing restores | `false` (switch on only for a restore) |
+| `DEVELOPER_BACKUP_DAILY` | `false` | `true` | `true` |
+| `PUBLIC_API_WARM_AFTER_PURGE` | `false` | `true` | `true` |
+| `PUBLIC_API_SERVER_KEY` | empty | random 32+ chars | random 32+ chars |
+| `HEALTH_CHECK_TOKEN` | empty | random | random |
+| `SECURITY_CSP_REPORT_ONLY` | `false` | `true` for the first deploy of a change | `false` |
+| `MEDIA_VISIBILITY` | `public` | `public` | `public` (or `private` with an S3-style disk) |
+| `DB_SLOW_QUERY_MS` | `0` | `500` | `500` |
+
+| Setting (`apps/web/.env`) | Staging | Production |
+|---|---|---|
+| `NUXT_PUBLIC_SITE_URL` | staging URL | public URL |
+| `NUXT_PUBLIC_INDEXABLE` | **`false`** (robots.txt blocks crawlers) | `true` |
+| `NUXT_PUBLIC_API_BASE` | staging API (browser-visible) | production API |
+| `NUXT_API_BASE_SERVER` | internal API URL | internal API URL |
+| `NUXT_API_SERVER_KEY` | equals the API's `PUBLIC_API_SERVER_KEY` | same |
+
+Run `NODE_ENV=production` for the Nuxt build: that is what switches on the SWR route rules in `nuxt.config.ts`.
+
+### Processes
+
+| Process | Command | Notes |
+|---|---|---|
+| Web (Laravel) | php-fpm + nginx | `public/` is the document root; `storage:link` once |
+| Public site | `node .output/server/index.mjs` | behind the CDN / reverse proxy |
+| Queue | `php artisan horizon` | supervised (systemd / supervisor); `horizon:terminate` on every deploy |
+| Scheduler | `* * * * * php artisan schedule:run` | one server only (`onOneServer` needs a shared cache) |
+
+### Deploy
+
+1. `composer install --no-dev --optimize-autoloader`, `npm ci && npm run build` (admin) and in `apps/web`.
+2. `php artisan migrate --force`, `php artisan config:cache route:cache view:cache event:cache`.
+3. `php artisan horizon:terminate` (the supervisor restarts it on the new code), restart the Nuxt process.
+4. `php artisan cache:warm-public` to refill the public API cache.
+5. Check `GET /health` with the monitoring token: expect `ok`.
+
+## 2. Security checklist
+
+| Area | Control | Where |
+|---|---|---|
+| Admin sign-in | Admin and Developer need an authenticator app or a passkey; others are not forced | `config/security.php`, `EnsureSecondFactor` |
+| Developer Console | 404 for everyone else; password re-confirmation; allowlisted Artisan; SQL reads are read-only transactions; writes are off by default and need a confirm click; every action is audit-logged | `config/developer.php`, `SqlRunner`, `ArtisanRunner` |
+| Console SQL gate | `/*! … */` comments, `LOAD_FILE()`, `INTO OUTFILE` and `WITH … DELETE` are all classed as writes | `SqlRunner::isRead` |
+| Impersonation | Time-limited, password/2FA changes blocked, writes audited | `HandleImpersonation` |
+| Rate limits | Login 5/min per email+IP; 2FA 5/min; passkeys 10/min; contact 3/min and 20/day per IP; public API 300/min per IP (Nuxt SSR exempt via server key); `/health` 60/min | `AppServiceProvider`, `FortifyServiceProvider` |
+| Headers | `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `COOP`, HSTS over HTTPS; nonce-based CSP on admin pages (Horizon excluded) | `SecurityHeaders`, `apps/web/server/middleware/security-headers.ts` |
+| Article HTML | Purified on save with an allowlist; scripts, event handlers, `javascript:`/`data:` links, forms, SVG/MathML and foreign iframes are removed | `config/purify.php`, `ArticleService` |
+| Uploads | Extension allowlist, content type must match the extension, pixel cap, stored under a server-chosen name, EXIF stripped | `MediaUploadRequest`, `MediaUploader` |
+| Private media | `MEDIA_VISIBILITY=private` stores files privately and links expire after `MEDIA_SIGNED_URL_TTL` minutes (keep it longer than the API cache TTL) | `MediaFile` |
+| Third parties | Google scripts, HTML ads and the Facebook widget load only after consent | `useConsent` |
+
+The public site sends a CSP limited to `base-uri`, `object-src`, `frame-ancestors` and `form-action`.
+A full `script-src` is deliberately not set there: AdSense and Tag Manager load from many Google origins that change over time.
+Tighten it once the exact ad stack is final.
+
+## 3. Performance
+
+### Caching layers
+
+1. **Redis payload cache** (`PUBLIC_API_CACHE_TTL`, default 300 s): every public API response, tagged and purged on publish/edit.
+2. **Cache warming**: `cache:warm-public` every four minutes, and a queued, de-duplicated warm-up after every purge when `PUBLIC_API_WARM_AFTER_PURGE=true`.
+3. **HTTP caching**: API sends `Cache-Control` with `max-age`, `s-maxage` and `stale-while-revalidate`.
+4. **Nuxt SWR** (production only): home and categories 60 s, articles, tags and the gallery index 120 s, authors and single galleries 300 s, the contact page 1 h. Search results and previews are never shared.
+
+The server HTML is identical for every visitor (consent is resolved in the browser), which is what makes the pages cacheable by the CDN.
+
+### Budgets
+
+Core Web Vitals targets on a mid-range phone over 4G (field p75 once there is traffic; Lighthouse until then):
+
+| Metric | Budget |
+|---|---|
+| LCP | ≤ 2.5 s (home and article) |
+| INP | ≤ 200 ms |
+| CLS | ≤ 0.1 (images carry width/height and aspect ratio; ad slots reserve their space) |
+| Lighthouse SEO | ≥ 90 on article pages |
+| Initial JS | ≤ 150 kB gzip on article pages (ads and analytics load after consent and idle) |
+| Public API | p95 ≤ 300 ms uncached, ≤ 50 ms cached |
+
+Query budgets are enforced by `tests/Feature/PublicApi/QueryBudgetTest.php`: no endpoint may issue more queries for 18 stories than for 3, an article page stays within 25 queries and the home page within 30.
+Lazy loading of relations is disabled outside production, so a missing `with()` fails a test instead of reaching readers.
+
+### Slow queries
+
+Set `DB_SLOW_QUERY_MS=500` to log every query slower than that to the default log channel.
+Review the log weekly; `EXPLAIN` the statement, then add an index in a migration.
+Indexes already cover the hot paths: status + publish date, category, featured, breaking, popular (`view_count`), per-locale slugs, placement + schedule for ads, and full-text search on translations.
+
+### Images
+
+Uploads become WebP variants (`thumb`, `card`, `hero`, `og`) generated on the queue.
+Pages request the right variant through `srcset`/`sizes`, below-the-fold images are `loading="lazy"`, and the lead image is `fetchpriority="high"`.
+Put a CDN in front of the media disk and set `ASSET_URL`/the disk URL to the CDN host.
+
+## 4. Backups and restore
+
+* **Nightly**: with `DEVELOPER_BACKUP_DAILY=true` the scheduler runs `backup:run --only-db` and `backup:clean` at `DEVELOPER_BACKUP_DAILY_AT` (default 02:00).
+  Retention is in `config/backup.php`. Add an off-site disk (S3) to `backup.destination.disks` in production.
+* **Monitoring**: `/health` reports `warn` when the newest backup is more than 30 hours old or missing.
+* **Restore** (Developer Console → Backups, or Database dumps for an uploaded file):
+  1. Set `DEVELOPER_DB_IMPORT_ENABLED=true` and reload config.
+  2. Pick the backup, type `IMPORT`. A safety backup of the current database is taken first (unless skipped).
+  3. After the import: `php artisan cache:clear`, `php artisan cache:warm-public`, `php artisan queue:restart`.
+  4. Set `DEVELOPER_DB_IMPORT_ENABLED=false` again.
+* **Drill**: restore the latest production backup into staging once a month and check an article page and the admin sign-in.
+
+## 5. Monitoring
+
+| Check | How |
+|---|---|
+| Liveness | `GET /up` (no auth) |
+| Detailed health | `GET /health` with `Authorization: Bearer $HEALTH_CHECK_TOKEN`; 200 for `ok`/`warn`, 503 for `fail`; covers database, cache, media disk, queue/Horizon, scheduler heartbeat, backups |
+| Queues | Horizon at `/horizon` (Developer role only); alert on `LongWaitDetected` |
+| Errors and logs | Developer Console → Logs; ship `storage/logs` to your log service |
+| Uptime | Point the monitor at `/health` and at `NUXT_PUBLIC_SITE_URL/bn` |
+
+## 6. Developer Console review (Phase 6)
+
+Findings from the review, and what changed:
+
+* Allowlist, blocklist and typed-confirmation lists were consistent; destructive Artisan commands cannot run when `DB::prohibitDestructiveCommands` is active in production.
+* The SQL classifier could be fooled by MySQL conditional comments, `LOAD_FILE()` and `WITH … DELETE`; all three are now treated as writes (and therefore refused while `DEVELOPER_SQL_WRITE_ENABLED=false`). Tests added.
+* Restoring a backup that does not exist answered 500 instead of 404; fixed.
+* Keep `DEVELOPER_SQL_WRITE_ENABLED=false` and `DEVELOPER_DB_IMPORT_ENABLED=false` outside maintenance windows; every use is recorded in the Developer activity log.

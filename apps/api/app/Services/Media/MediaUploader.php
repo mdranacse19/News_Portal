@@ -12,6 +12,7 @@ use Illuminate\Support\Str;
 use Intervention\Image\Encoders\JpegEncoder;
 use Intervention\Image\Encoders\PngEncoder;
 use Intervention\Image\Encoders\WebpEncoder;
+use InvalidArgumentException;
 
 class MediaUploader
 {
@@ -33,18 +34,19 @@ class MediaUploader
             return $existing;
         }
 
-        $extension = strtolower($file->getClientOriginalExtension() ?: (string) $file->extension());
+        $extension = self::safeExtension($file);
         $type = MediaType::fromExtension($extension);
         $disk = (string) config('news.media.disk', 'public');
+        $visibility = MediaFile::storageVisibility();
         $path = 'media/'.now()->format('Y/m').'/'.Str::ulid()->toBase32().'.'.$extension;
 
         [$width, $height] = [null, null];
 
         if ($type === MediaType::IMAGE) {
             [$binary, $width, $height] = $this->normalizeImage($file, $extension);
-            Storage::disk($disk)->put($path, $binary, 'public');
+            Storage::disk($disk)->put($path, $binary, $visibility);
         } else {
-            Storage::disk($disk)->putFileAs(dirname($path), $file, basename($path), 'public');
+            Storage::disk($disk)->putFileAs(dirname($path), $file, basename($path), $visibility);
         }
 
         $media = MediaFile::query()->create([
@@ -69,6 +71,29 @@ class MediaUploader
         }
 
         return $media->refresh();
+    }
+
+    /**
+     * Stored files keep an allowlisted extension only, so nothing uploaded can be
+     * executed or served as HTML by the web server.
+     */
+    public static function safeExtension(UploadedFile $file): string
+    {
+        $media = config('news.media');
+        $allowed = [...$media['image_mimes'], ...$media['video_mimes'], ...$media['document_mimes']];
+        $extension = strtolower($file->getClientOriginalExtension());
+
+        if (in_array($extension, $allowed, true)) {
+            return $extension;
+        }
+
+        $guessed = strtolower((string) $file->guessExtension());
+
+        if (in_array($guessed, $allowed, true)) {
+            return $guessed;
+        }
+
+        throw new InvalidArgumentException("Refusing to store a .{$extension} upload.");
     }
 
     /**

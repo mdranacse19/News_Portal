@@ -49,6 +49,7 @@ useJsonLd(() => {
                 :alt="data.data.name"
                 width="112"
                 height="112"
+                decoding="async"
                 class="h-28 w-28 shrink-0 rounded-full object-cover"
             >
             <div>

@@ -51,6 +51,14 @@ return [
         'image_driver' => env('IMAGE_DRIVER', 'gd'),
         'webp_quality' => (int) env('MEDIA_WEBP_QUALITY', 82),
         'max_dimension' => (int) env('MEDIA_MAX_DIMENSION', 2560),
+        // Larger images are refused before decoding (decompression bombs).
+        'max_pixels' => (int) env('MEDIA_MAX_PIXELS', 50_000_000),
+
+        // "private": files are stored privately and served through signed,
+        // expiring URLs (needs a disk that supports temporaryUrl, e.g. s3 or local).
+        'visibility' => env('MEDIA_VISIBILITY', 'public'),
+        // Must outlive the public API + CDN cache TTLs, or cached pages link to expired URLs.
+        'signed_url_ttl' => (int) env('MEDIA_SIGNED_URL_TTL', 1440),
         'max_upload_kb' => (int) env('MEDIA_MAX_UPLOAD_KB', 10240),
         'max_video_upload_kb' => (int) env('MEDIA_MAX_VIDEO_UPLOAD_KB', 102400),
         'image_mimes' => ['jpg', 'jpeg', 'png', 'webp', 'gif'],
@@ -74,6 +82,9 @@ return [
         // Server-side payload cache (needs a taggable store such as Redis; 0 disables).
         'ttl' => (int) env('PUBLIC_API_CACHE_TTL', 300),
         'prefix' => 'public-api',
+
+        // Queue a warm-up of the home page and sitemaps after every purge (needs a real queue worker).
+        'warm_after_purge' => (bool) env('PUBLIC_API_WARM_AFTER_PURGE', false),
 
         // Cache-Control sent to browsers (max_age) and CDNs / Nuxt (s_maxage).
         'browser_ttl' => (int) env('PUBLIC_API_BROWSER_TTL', 60),

@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { Form, Head } from '@inertiajs/vue3';
+import { ShieldAlert } from '@lucide/vue';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { edit } from '@/routes/security';
@@ -15,6 +17,7 @@ import ManageTwoFactor from '@/components/ManageTwoFactor.vue';
 // oxfmt-ignore
 type Props = {
     passwordRules: string;
+    secondFactorRequired?: boolean;
 } & ManagePasskeysProps &
     ManageTwoFactorProps;
 
@@ -36,6 +39,20 @@ defineOptions({
     <Head title="Security settings" />
 
     <h1 class="sr-only">Security settings</h1>
+
+    <Alert
+        v-if="props.secondFactorRequired"
+        variant="destructive"
+        class="mb-6"
+        data-test="second-factor-required"
+    >
+        <ShieldAlert />
+        <AlertTitle>Two-factor authentication required</AlertTitle>
+        <AlertDescription>
+            Your role needs a second sign-in step. Set up an authenticator app
+            or add a passkey below to unlock the dashboard.
+        </AlertDescription>
+    </Alert>
 
     <div class="space-y-6">
         <Heading

@@ -30,7 +30,9 @@ class MediaUploadRequest extends FormRequest
             'file' => [
                 'required',
                 'file',
+                // `mimes` checks the detected content type, `extensions` the file name.
                 'mimes:'.implode(',', $extensions),
+                'extensions:'.implode(',', $extensions),
                 'max:'.max($media['max_upload_kb'], $media['max_video_upload_kb']),
                 function (string $attribute, mixed $value, Closure $fail) use ($media): void {
                     if (! $value instanceof UploadedFile) {
@@ -42,6 +44,25 @@ class MediaUploadRequest extends FormRequest
 
                     if ($value->getSize() > $limit * 1024) {
                         $fail("The file may not be larger than {$limit} KB.");
+
+                        return;
+                    }
+
+                    if ($type !== MediaType::fromExtension((string) $value->guessExtension())) {
+                        $fail('The file contents do not match its extension.');
+
+                        return;
+                    }
+
+                    if ($type === MediaType::IMAGE) {
+                        $size = @getimagesize($value->getRealPath());
+                        $pixels = $size ? $size[0] * $size[1] : 0;
+
+                        if ($pixels === 0) {
+                            $fail('The image could not be read.');
+                        } elseif ($pixels > $media['max_pixels']) {
+                            $fail('The image dimensions are too large.');
+                        }
                     }
                 },
             ],

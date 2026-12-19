@@ -3,25 +3,45 @@ export type ConsentChoice = 'granted' | 'denied';
 const COOKIE = 'np_consent';
 
 /**
- * Reader consent for analytics, AdSense, third-party ad code and social
- * embeds. When the newsroom does not require consent, everything is allowed.
+ * The reader's stored choice. It is restored from the cookie in the browser
+ * once the app has mounted and never while rendering on the server, so the
+ * server HTML is identical for every visitor and can be cached by the CDN.
  */
-export function useConsent() {
-    const site = useSite();
-    const choice = useCookie<ConsentChoice | null>(COOKIE, {
+export function useConsentChoice() {
+    const cookie = useCookie<ConsentChoice | null>(COOKIE, {
         default: () => null,
         maxAge: 60 * 60 * 24 * 180,
         sameSite: 'lax',
         path: '/',
     });
+    const choice = useState<ConsentChoice | null>('consent-choice', () => null);
+    const restored = useState('consent-restored', () => false);
 
-    const required = computed(() => site.value?.consent.required ?? true);
-    const allowed = computed(() => !required.value || choice.value === 'granted');
-    const pending = computed(() => !!site.value && required.value && choice.value === null);
+    function restore(): void {
+        choice.value = cookie.value ?? null;
+        restored.value = true;
+    }
 
     function decide(value: ConsentChoice): void {
+        cookie.value = value;
         choice.value = value;
+        restored.value = true;
     }
+
+    return { choice, restored, restore, decide };
+}
+
+/**
+ * Reader consent for analytics, AdSense, third-party ad code and social
+ * embeds. When the newsroom does not require consent, everything is allowed.
+ */
+export function useConsent() {
+    const site = useSite();
+    const { choice, restored, decide } = useConsentChoice();
+
+    const required = computed(() => site.value?.consent.required ?? true);
+    const allowed = computed(() => !required.value || (restored.value && choice.value === 'granted'));
+    const pending = computed(() => !!site.value && required.value && restored.value && choice.value === null);
 
     return { choice, required, allowed, pending, decide };
 }

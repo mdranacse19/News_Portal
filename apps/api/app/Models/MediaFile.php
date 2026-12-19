@@ -66,9 +66,14 @@ class MediaFile extends Model
         return $this->belongsTo(User::class, 'uploaded_by');
     }
 
+    public static function storageVisibility(): string
+    {
+        return config('news.media.visibility') === 'private' ? 'private' : 'public';
+    }
+
     public function url(): string
     {
-        return Storage::disk($this->disk)->url($this->path);
+        return $this->urlFor($this->path);
     }
 
     /**
@@ -78,7 +83,18 @@ class MediaFile extends Model
     {
         $path = $this->variants[$variant] ?? null;
 
-        return $path ? Storage::disk($this->disk)->url($path) : $this->url();
+        return $path ? $this->urlFor($path) : $this->url();
+    }
+
+    private function urlFor(string $path): string
+    {
+        $disk = Storage::disk($this->disk);
+
+        if (self::storageVisibility() === 'public') {
+            return $disk->url($path);
+        }
+
+        return $disk->temporaryUrl($path, now()->addMinutes(max(1, (int) config('news.media.signed_url_ttl', 1440))));
     }
 
     public function altText(?string $locale = null): ?string

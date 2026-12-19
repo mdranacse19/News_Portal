@@ -23,11 +23,14 @@ use App\Models\User;
 use App\Services\PublicApi\PublicCache;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -125,6 +128,22 @@ class AppServiceProvider extends ServiceProvider
         DB::prohibitDestructiveCommands(
             app()->isProduction(),
         );
+
+        // N+1 queries fail loudly in development and tests; production keeps serving.
+        Model::preventLazyLoading(! app()->isProduction());
+
+        $slowMs = (int) config('database.slow_query_ms', 0);
+
+        if ($slowMs > 0) {
+            DB::whenQueryingForLongerThan($slowMs, function (Connection $connection, QueryExecuted $event) use ($slowMs): void {
+                Log::channel(config('database.slow_query_channel'))->warning('Slow query', [
+                    'sql' => $event->sql,
+                    'time_ms' => round($event->time, 1),
+                    'threshold_ms' => $slowMs,
+                    'connection' => $event->connectionName,
+                ]);
+            });
+        }
 
         Password::defaults(fn (): ?Password => app()->isProduction()
             ? Password::min(12)

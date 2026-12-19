@@ -32,6 +32,19 @@ describe('public site (SSR against the API)', async () => {
         expect(response.headers.get('location')).toBe('/bn');
     });
 
+    it('sends security headers on every page', async () => {
+        const response = await fetch('/bn');
+        const csp = response.headers.get('content-security-policy') ?? '';
+
+        expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+        expect(response.headers.get('x-frame-options')).toBe('SAMEORIGIN');
+        expect(response.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
+        expect(response.headers.get('strict-transport-security')).toContain('max-age=31536000');
+        expect(csp).toContain("frame-ancestors 'self'");
+        expect(csp).toContain("object-src 'none'");
+        expect(csp).toContain('upgrade-insecure-requests');
+    });
+
     it('renders the Bengali homepage with the lead story, breaking strip and API SEO', async () => {
         const html = await $fetch<string>('/bn');
 
@@ -159,37 +172,34 @@ describe('public site (SSR against the API)', async () => {
         expect(missing.status).toBe(404);
     });
 
-    it('asks for consent before loading Google scripts or the Facebook widget', async () => {
-        const html = await $fetch<string>('/bn');
+    it('renders the same HTML for every visitor, whatever their consent cookie says', async () => {
+        const anonymous = await $fetch<string>('/bn');
+        const granted = await $fetch<string>('/bn', { headers: { cookie: 'np_consent=granted' } });
+        const declined = await $fetch<string>('/bn', { headers: { cookie: 'np_consent=denied' } });
+        // The render timestamp in the payload is the only per-request value.
+        const stable = (html: string) => html.replace(/\b17\d{11}\b/g, 'NOW');
 
-        expect(html).toContain('data-test="consent-banner"');
-        expect(html).not.toContain('googletagmanager.com/gtag/js');
+        expect(stable(granted)).toBe(stable(anonymous));
+        expect(stable(declined)).toBe(stable(anonymous));
+    });
+
+    it('keeps Google scripts and the Facebook widget out of the server HTML until the browser consents', async () => {
+        const html = await $fetch<string>('/bn', { headers: { cookie: 'np_consent=granted' } });
+
+        expect(html).not.toContain('googletagmanager.com');
         expect(html).not.toContain('adsbygoogle.js');
         expect(html).not.toContain('facebook.com/plugins/page.php');
+        expect(html).not.toContain('data-test="consent-banner"');
         expect(html).toContain('data-test="facebook-page"');
     });
 
-    it('loads GA4, AdSense and the Facebook widget once the reader consents', async () => {
-        const html = await $fetch<string>('/bn', { headers: { cookie: 'np_consent=granted' } });
+    it('never lets a shared cache keep search results or missing pages', async () => {
+        const search = await fetch('/bn/search?q=flood');
+        const missing = await fetch('/bn/article/does-not-exist');
 
-        expect(html).not.toContain('data-test="consent-banner"');
-        expect(html).toContain('src="https://www.googletagmanager.com/gtag/js?id=G-TEST1234"');
-        expect(html).toContain('adsbygoogle.js?client=ca-pub-1234567890123456');
-        expect(html).toContain('facebook.com/plugins/page.php?href=https%3A%2F%2Fwww.facebook.com%2Fnewsportal');
-    });
-
-    it('limits AdSense to the page types chosen in settings', async () => {
-        const gallery = await $fetch<string>('/bn/gallery', { headers: { cookie: 'np_consent=granted' } });
-
-        expect(gallery).toContain('googletagmanager.com/gtag/js');
-        expect(gallery).not.toContain('adsbygoogle.js');
-    });
-
-    it('a declined consent hides the banner and keeps third parties off', async () => {
-        const html = await $fetch<string>('/bn', { headers: { cookie: 'np_consent=denied' } });
-
-        expect(html).not.toContain('data-test="consent-banner"');
-        expect(html).not.toContain('googletagmanager.com');
+        expect(search.headers.get('cache-control')).toBe('private, no-cache');
+        expect(missing.status).toBe(404);
+        expect(missing.headers.get('cache-control')).toBe('no-cache');
     });
 
     it('renders ad placements and footer social links from site settings', async () => {

@@ -1,5 +1,8 @@
 <?php
 
+use App\Services\Backup\DatabaseBackupService;
+use App\Services\Developer\DumpStore;
+use App\Services\RoleService;
 use App\Support\SafeFileName;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
@@ -200,4 +203,93 @@ test('backups can be listed and created from the console', function () {
         ->deleteJson(route('developer.backups.destroy', '2026-10-05-12-00-00.zip'))
         ->assertOk()
         ->assertJsonPath('backups', []);
+});
+
+/**
+ * A Spatie-style backup archive holding one SQL dump.
+ */
+function putBackupArchive(string $name, string $sql): void
+{
+    $path = tempnam(sys_get_temp_dir(), 'zip');
+    $zip = new ZipArchive;
+    $zip->open($path, ZipArchive::OVERWRITE);
+    $zip->addFromString('db-dumps/mysql-news_portal.sql', $sql);
+    $zip->close();
+
+    Storage::disk('local')->put("news-portal/{$name}", (string) file_get_contents($path));
+    @unlink($path);
+}
+
+test('a backup is restored by unpacking its dump and importing it over the database', function () {
+    Storage::fake('local');
+    config([
+        'developer.database.import_enabled' => true,
+        'backup.backup.name' => 'news-portal',
+        'backup.backup.destination.disks' => ['local'],
+    ]);
+    putBackupArchive('2026-10-05-12-00-00.zip', "-- MySQL dump\nCREATE TABLE sample (id int);\nINSERT INTO sample VALUES (1);\n");
+
+    $store = Mockery::mock(DumpStore::class, [app(DatabaseBackupService::class)])->makePartial();
+    $store->shouldReceive('import')
+        ->once()
+        ->withArgs(fn (string $file, bool $dropFirst, bool $skipBackup) => str_starts_with($file, 'restore_2026-10-05-12-00-00') && $dropFirst && ! $skipBackup)
+        ->andReturn(['backup' => 'safety.zip', 'exit_code' => 0, 'output' => 'ok']);
+    $this->app->instance(DumpStore::class, $store);
+
+    $this->actingAs($this->developer)
+        ->postJson(route('developer.backups.restore', '2026-10-05-12-00-00.zip'), ['confirm' => 'IMPORT'])
+        ->assertOk()
+        ->assertJsonPath('exit_code', 0);
+
+    $this->assertDatabaseHas('activity_log', ['description' => 'backup.restore']);
+});
+
+test('restoring needs the import switch and the typed confirmation', function () {
+    Storage::fake('local');
+    config(['backup.backup.name' => 'news-portal', 'backup.backup.destination.disks' => ['local']]);
+    putBackupArchive('2026-10-05-12-00-00.zip', 'SELECT 1;');
+
+    config(['developer.database.import_enabled' => false]);
+
+    $this->actingAs($this->developer)
+        ->postJson(route('developer.backups.restore', '2026-10-05-12-00-00.zip'), ['confirm' => 'IMPORT'])
+        ->assertForbidden();
+
+    config(['developer.database.import_enabled' => true]);
+
+    $this->actingAs($this->developer)
+        ->postJson(route('developer.backups.restore', '2026-10-05-12-00-00.zip'), ['confirm' => 'yes'])
+        ->assertUnprocessable();
+});
+
+test('restoring a missing or empty backup fails cleanly', function () {
+    Storage::fake('local');
+    config([
+        'developer.database.import_enabled' => true,
+        'backup.backup.name' => 'news-portal',
+        'backup.backup.destination.disks' => ['local'],
+    ]);
+    Storage::disk('local')->put('news-portal/empty.zip', (function () {
+        $path = tempnam(sys_get_temp_dir(), 'zip');
+        $zip = new ZipArchive;
+        $zip->open($path, ZipArchive::OVERWRITE);
+        $zip->addFromString('readme.txt', 'no dump here');
+        $zip->close();
+
+        return (string) file_get_contents($path);
+    })());
+
+    $this->actingAs($this->developer)
+        ->postJson(route('developer.backups.restore', 'nope.zip'), ['confirm' => 'IMPORT'])
+        ->assertNotFound();
+
+    $this->actingAs($this->developer)
+        ->postJson(route('developer.backups.restore', 'empty.zip'), ['confirm' => 'IMPORT'])
+        ->assertStatus(422);
+});
+
+test('other roles cannot reach the backup tools', function () {
+    $this->actingAs(makeUser(RoleService::ADMIN))
+        ->postJson(route('developer.backups.restore', 'any.zip'), ['confirm' => 'IMPORT'])
+        ->assertNotFound();
 });

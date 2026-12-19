@@ -82,6 +82,32 @@ test('article bodies are sanitised but keep safe embeds', function () {
         ->and($translation->summary)->toBe('Bold summary');
 });
 
+test('common xss payloads do not survive sanitising', function () {
+    $body = '<p>Safe</p>'
+        .'<img src="x" onerror="alert(1)">'
+        .'<svg onload="alert(1)"><circle /></svg>'
+        .'<a href="data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==">data</a>'
+        .'<a href="  JaVaScRiPt:alert(1)">mixed case</a>'
+        .'<p style="background:url(javascript:alert(1))">styled</p>'
+        .'<form action="https://evil.example"><input name="pw"></form>'
+        .'<object data="evil.swf"></object><embed src="evil.swf">'
+        .'<iframe srcdoc="<script>alert(1)</script>"></iframe>'
+        .'<style>body{display:none}</style>'
+        .'<math><mtext><img src=x onerror=alert(1)></mtext></math>';
+
+    $this->actingAs(makeUser(RoleService::EDITOR))
+        ->post(route('articles.store'), articlePayload(['translations' => ['en' => ['body' => $body]]]))
+        ->assertSessionHasNoErrors();
+
+    $html = strtolower((string) Article::query()->sole()->translation('en')->body);
+
+    expect($html)->toContain('<p>safe</p>');
+
+    foreach (['onerror', 'onload', '<svg', 'data:text', 'javascript:', 'style=', '<form', '<input', '<object', '<embed', 'srcdoc', '<style', '<math', '<script'] as $needle) {
+        expect($html)->not->toContain($needle);
+    }
+});
+
 test('reporters cannot publish, schedule or feature', function () {
     $reporter = makeUser(RoleService::REPORTER);
 

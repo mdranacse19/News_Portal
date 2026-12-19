@@ -21,6 +21,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Slow query log
+    |--------------------------------------------------------------------------
+    |
+    | Queries (and Developer Console statements) slower than this many
+    | milliseconds are logged as warnings. 0 disables the log.
+    |
+    */
+
+    'slow_query_ms' => (int) env('DB_SLOW_QUERY_MS', 0),
+
+    'slow_query_channel' => env('DB_SLOW_QUERY_LOG_CHANNEL'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Database Connections
     |--------------------------------------------------------------------------
     |
