@@ -151,7 +151,7 @@ onMounted(load);
                         ><i class="pi pi-box"
                     /></span>
                     <div class="min-w-0">
-                        <h3>{{ t('Database backups') }}</h3>
+                        <h2>{{ t('Database backups') }}</h2>
                         <p>
                             {{
                                 t(

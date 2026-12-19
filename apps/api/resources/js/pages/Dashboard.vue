@@ -171,7 +171,7 @@ const cards = computed<Card[]>(() => {
         <section v-if="recent.length" class="admin-panel">
             <header class="admin-panel__head admin-panel__head--split">
                 <div>
-                    <h3>Recently edited</h3>
+                    <h2>Recently edited</h2>
                     <p>The latest changes across the newsroom.</p>
                 </div>
                 <Link

@@ -270,7 +270,7 @@ onMounted(load);
                     <span class="admin-panel__badge"
                         ><i :class="section.icon"
                     /></span>
-                    <h3>{{ section.title }}</h3>
+                    <h2>{{ section.title }}</h2>
                 </header>
                 <div class="admin-panel__body">
                     <dl

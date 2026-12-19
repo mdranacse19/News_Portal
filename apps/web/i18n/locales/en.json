@@ -84,6 +84,9 @@
     },
     "contact": {
         "title": "Contact us",
+        "reachUs": "Other ways to reach us",
+        "chat": "Chat with us",
+        "hours": "Support hours: {hours}",
         "intro": "News tips, feedback or a correction — write to us. We read every message.",
         "name": "Your name",
         "email": "Email",

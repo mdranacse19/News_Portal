@@ -92,3 +92,20 @@ test('page titles join the site name with a spaced separator', function () {
     expect(app(SeoBuilder::class)->build('en', ['title' => 'Budget', 'path' => '/en/budget'])['title'])
         ->toBe('Budget - Khobor');
 });
+
+test('support hours and the chat link are validated and reach the public site endpoint', function () {
+    $admin = makeUser(RoleService::ADMIN);
+
+    $this->actingAs($admin)
+        ->put(route('site-settings.update', 'general'), ['chat_url' => 'http://insecure.example', 'support_hours' => str_repeat('x', 121)])
+        ->assertSessionHasErrors(['chat_url', 'support_hours']);
+
+    $this->actingAs($admin)
+        ->put(route('site-settings.update', 'general'), ['chat_url' => 'https://wa.me/8801000000000', 'support_hours' => 'Sat–Thu, 9am–6pm'])
+        ->assertSessionHasNoErrors();
+
+    $this->getJson('/api/v1/site')
+        ->assertOk()
+        ->assertJsonPath('data.contact.chat_url', 'https://wa.me/8801000000000')
+        ->assertJsonPath('data.contact.hours', 'Sat–Thu, 9am–6pm');
+});

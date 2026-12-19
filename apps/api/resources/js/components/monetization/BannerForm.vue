@@ -45,7 +45,7 @@ function submit(): void {
                     ><i class="pi pi-image"
                 /></span>
                 <div>
-                    <h3>Banner</h3>
+                    <h2>Banner</h2>
                     <p>A house banner: your own image and link.</p>
                 </div>
             </header>
@@ -132,7 +132,7 @@ function submit(): void {
                     ><i class="pi pi-calendar"
                 /></span>
                 <div>
-                    <h3>Schedule</h3>
+                    <h2>Schedule</h2>
                     <p>Shown only while active and in this window.</p>
                 </div>
             </header>

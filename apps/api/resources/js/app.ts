@@ -1,5 +1,6 @@
 import { createInertiaApp } from '@inertiajs/vue3';
 import Aura from '@primeuix/themes/aura';
+import { definePreset } from '@primeuix/themes';
 import PrimeVue from 'primevue/config';
 import ConfirmationService from 'primevue/confirmationservice';
 import ToastService from 'primevue/toastservice';
@@ -10,6 +11,37 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { initializeFlashToast } from '@/lib/flashToast';
+
+// Aura's emerald-500 with white text is only 2.5:1; one step darker passes WCAG AA.
+const NewsPreset = definePreset(Aura, {
+    semantic: {
+        colorScheme: {
+            light: {
+                primary: {
+                    color: '{primary.700}',
+                    contrastColor: '#ffffff',
+                    hoverColor: '{primary.800}',
+                    activeColor: '{primary.900}',
+                },
+            },
+        },
+    },
+    components: {
+        button: {
+            colorScheme: {
+                light: {
+                    text: { danger: { color: '{red.700}' } },
+                    outlined: { danger: { color: '{red.700}' } },
+                },
+            },
+        },
+        togglebutton: {
+            colorScheme: {
+                light: { root: { color: '{surface.700}' } },
+            },
+        },
+    },
+});
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
@@ -28,7 +60,7 @@ void createInertiaApp({
     withApp: (app) => {
         app.use(PrimeVue, {
             theme: {
-                preset: Aura,
+                preset: NewsPreset,
                 options: {
                     darkModeSelector: '.dark',
                     cssLayer: {

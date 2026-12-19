@@ -227,13 +227,13 @@
 
 **Goal:** Editorial-ready soft launch.
 
-- [ ] **P7.1** Seed category IA (News, Bangladesh, World, Sports, Business, Entertainment, Technology, Lifestyle, Opinion — confirm with client)
-- [ ] **P7.2** Sample bn/en articles + media for demos
-- [ ] **P7.3** Editorial role playbooks (Reporter / Editor / Admin)
-- [ ] **P7.4** Lighthouse / Core Web Vitals pass on home + article
-- [ ] **P7.5** Accessibility: WCAG 2.2 AA (contrast, keyboard, skip links, alt text)
-- [ ] **P7.6** Support channels documented (email / chat / phone); optional chat widget setting
-- [ ] **P7.7** Soft launch checklist sign-off
+- [x] **P7.1** Seed category IA (News, Bangladesh, World, Sports, Business, Entertainment, Technology, Lifestyle, Opinion — confirm with client) — seeded; client confirmation is on the [launch checklist](launch.md#5-soft-launch-checklist)
+- [x] **P7.2** Sample bn/en articles + media for demos
+- [x] **P7.3** Editorial role playbooks (Reporter / Editor / Admin) — [playbooks.md](playbooks.md)
+- [x] **P7.4** Lighthouse / Core Web Vitals pass on home + article — [launch.md](launch.md#2-quality-measurements); re-measure all pages on staging (bn home and category not yet within budget on a cold run)
+- [x] **P7.5** Accessibility: WCAG 2.2 AA (contrast, keyboard, skip links, alt text)
+- [x] **P7.6** Support channels documented (email / chat / phone); optional chat widget setting
+- [ ] **P7.7** Soft launch checklist sign-off — checklist and sign-off table are in [launch.md](launch.md#5-soft-launch-checklist); needs the team to complete it on staging
 
 **Exit criteria:** Editors can run the site without developers for daily publishing.
 

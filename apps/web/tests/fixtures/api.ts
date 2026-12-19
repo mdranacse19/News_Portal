@@ -139,7 +139,7 @@ const categoryPage: CategoryResponse = {
 };
 
 export const site: SiteSettings = {
-    contact: { email: 'news@news.test', phone: '+880 2 5555 0000' },
+    contact: { email: 'news@news.test', phone: '+880 2 5555 0000', hours: 'Sat–Thu, 9am–6pm', chat_url: 'https://wa.me/8801000000000' },
     social: {
         facebook: 'https://www.facebook.com/newsportal',
         x: null,

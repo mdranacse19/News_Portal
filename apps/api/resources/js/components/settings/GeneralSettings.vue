@@ -53,6 +53,33 @@ function submit(): void {
                 />
             </FormField>
         </div>
+        <div class="grid gap-4 md:grid-cols-2">
+            <FormField
+                label="Support hours"
+                input-id="support_hours"
+                :error="form.errors.support_hours"
+                hint="Shown on the contact page, e.g. Sat–Thu, 9am–6pm."
+            >
+                <InputText
+                    id="support_hours"
+                    v-model="form.support_hours"
+                    class="w-full"
+                />
+            </FormField>
+            <FormField
+                label="Chat link"
+                input-id="chat_url"
+                :error="form.errors.chat_url"
+                hint="Optional secure link readers can open to chat, such as a WhatsApp (wa.me) or Messenger (m.me) link."
+            >
+                <InputText
+                    id="chat_url"
+                    v-model="form.chat_url"
+                    type="url"
+                    class="w-full"
+                />
+            </FormField>
+        </div>
         <FormField
             label="Notify on new contact message"
             input-id="notify_email"

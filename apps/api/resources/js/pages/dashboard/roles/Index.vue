@@ -114,7 +114,10 @@ function remove(role: RoleRow): void {
                         </template>
                     </Column>
                     <Column field="users_count" header="Users" />
-                    <Column header="" class="w-32 text-right">
+                    <Column class="w-32 text-right">
+                        <template #header
+                            ><span class="sr-only">Actions</span></template
+                        >
                         <template #body="{ data }">
                             <div class="flex justify-end gap-1">
                                 <Link

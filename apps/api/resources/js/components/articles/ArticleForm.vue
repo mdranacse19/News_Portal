@@ -441,7 +441,7 @@ function restore(revision: Revision): void {
             <section class="admin-panel">
                 <header class="admin-panel__head admin-panel__head--split">
                     <div>
-                        <h3>Publishing</h3>
+                        <h2>Publishing</h2>
                         <p v-if="article?.published_at">
                             Published
                             {{
@@ -591,7 +591,7 @@ function restore(revision: Revision): void {
             <section class="admin-panel">
                 <header class="admin-panel__head">
                     <div>
-                        <h3>Section and byline</h3>
+                        <h2>Section and byline</h2>
                     </div>
                 </header>
                 <div class="admin-panel__body space-y-4">
@@ -646,6 +646,12 @@ function restore(revision: Revision): void {
                             input-id="tags"
                             multiple
                             fluid
+                            aria-label="Tags"
+                            :pt="{
+                                inputMultiple: {
+                                    'aria-label': 'Selected tags',
+                                },
+                            }"
                             :suggestions="tagSuggestions"
                             option-label="label"
                             :delay="250"
@@ -666,7 +672,7 @@ function restore(revision: Revision): void {
             <section class="admin-panel">
                 <header class="admin-panel__head">
                     <div>
-                        <h3>Featured image</h3>
+                        <h2>Featured image</h2>
                         <p>
                             Shown on cards, at the top of the story and when
                             shared.
@@ -692,7 +698,7 @@ function restore(revision: Revision): void {
             <section class="admin-panel">
                 <header class="admin-panel__head">
                     <div>
-                        <h3>Video</h3>
+                        <h2>Video</h2>
                         <p>A YouTube or Facebook link, or an uploaded clip.</p>
                     </div>
                 </header>
@@ -728,7 +734,7 @@ function restore(revision: Revision): void {
             <section v-if="revisions?.length" class="admin-panel">
                 <header class="admin-panel__head">
                     <div>
-                        <h3>History</h3>
+                        <h2>History</h2>
                         <p>Earlier versions, newest first.</p>
                     </div>
                 </header>

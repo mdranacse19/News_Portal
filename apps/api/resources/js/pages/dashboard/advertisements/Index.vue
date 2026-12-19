@@ -214,7 +214,10 @@ function remove(row: AdRow): void {
                             <ScheduleStatusTag :status="data.status" />
                         </template>
                     </Column>
-                    <Column header="" class="w-28">
+                    <Column class="w-28">
+                        <template #header
+                            ><span class="sr-only">Actions</span></template
+                        >
                         <template #body="{ data }">
                             <div class="flex justify-end gap-1">
                                 <Link

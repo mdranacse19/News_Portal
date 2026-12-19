@@ -206,7 +206,11 @@ function error(key: string): string | undefined {
                         v-if="canEdit"
                         row-reorder
                         header-style="width: 3rem"
-                    />
+                    >
+                        <template #header
+                            ><span class="sr-only">Reorder</span></template
+                        >
+                    </Column>
                     <Column header="Section">
                         <template #body="{ data }">
                             <div class="font-medium">{{ heading(data) }}</div>
@@ -242,7 +246,10 @@ function error(key: string): string | undefined {
                             />
                         </template>
                     </Column>
-                    <Column v-if="canEdit" header="" class="w-28">
+                    <Column v-if="canEdit" class="w-28">
+                        <template #header
+                            ><span class="sr-only">Actions</span></template
+                        >
                         <template #body="{ data }">
                             <div class="flex justify-end gap-1">
                                 <Button

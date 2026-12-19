@@ -178,7 +178,10 @@ function switchInto(user: UserRow): void {
                             }}</span>
                         </template>
                     </Column>
-                    <Column header="" class="w-40">
+                    <Column class="w-40">
+                        <template #header
+                            ><span class="sr-only">Actions</span></template
+                        >
                         <template #body="{ data }">
                             <div class="flex justify-end gap-1">
                                 <Button

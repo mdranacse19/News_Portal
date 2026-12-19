@@ -198,7 +198,7 @@ export interface AdsResponse {
 export type PageType = 'home' | 'article' | 'category' | 'gallery' | 'other';
 
 export interface SiteSettings {
-    contact: { email: string | null; phone: string | null };
+    contact: { email: string | null; phone: string | null; hours: string | null; chat_url: string | null };
     social: {
         facebook: string | null;
         x: string | null;

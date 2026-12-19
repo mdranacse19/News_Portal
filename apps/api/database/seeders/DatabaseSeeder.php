@@ -11,10 +11,15 @@ class DatabaseSeeder extends Seeder
         $this->call([
             PermissionSeeder::class,
             RoleSeeder::class,
+            CategorySeeder::class,
+            SeoDefaultSeeder::class,
         ]);
 
         if (! app()->isProduction()) {
-            $this->call(UserSeeder::class);
+            $this->call([
+                UserSeeder::class,
+                DemoContentSeeder::class,
+            ]);
         }
     }
 }

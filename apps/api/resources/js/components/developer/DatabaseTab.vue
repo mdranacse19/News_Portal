@@ -234,7 +234,7 @@ onMounted(load);
                         ><i class="pi pi-upload"
                     /></span>
                     <div class="min-w-0">
-                        <h3>{{ t('SQL dumps') }}</h3>
+                        <h2>{{ t('SQL dumps') }}</h2>
                         <p>
                             {{
                                 t(

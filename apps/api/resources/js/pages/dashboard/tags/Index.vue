@@ -155,7 +155,10 @@ function error(key: string): string | undefined {
                         header="Articles"
                         class="w-24"
                     />
-                    <Column header="" class="w-28">
+                    <Column class="w-28">
+                        <template #header
+                            ><span class="sr-only">Actions</span></template
+                        >
                         <template #body="{ data }">
                             <div class="flex justify-end gap-1">
                                 <Button

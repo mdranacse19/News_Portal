@@ -56,7 +56,7 @@ function error(key: string): string | undefined {
                     ><i class="pi pi-language"
                 /></span>
                 <div>
-                    <h3>Name and SEO</h3>
+                    <h2>Name and SEO</h2>
                     <p>
                         Fill at least one language. The slug is created from the
                         name if left empty.
@@ -167,7 +167,7 @@ function error(key: string): string | undefined {
                     ><i class="pi pi-sliders-h"
                 /></span>
                 <div>
-                    <h3>Placement</h3>
+                    <h2>Placement</h2>
                     <p>Where it appears on the site.</p>
                 </div>
             </header>

@@ -22,7 +22,7 @@ defineEmits<{ submit: [] }>();
         <header class="admin-panel__head">
             <span class="admin-panel__badge"><i :class="icon" /></span>
             <div>
-                <h3>{{ title }}</h3>
+                <h2>{{ title }}</h2>
                 <p>{{ description }}</p>
             </div>
         </header>

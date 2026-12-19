@@ -7,10 +7,13 @@ use App\Services\RoleService;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Permission;
 
 test('seeders create the permission catalog, newsroom roles and demo accounts', function () {
+    Storage::fake('public');
+
     $this->seed(DatabaseSeeder::class);
 
     expect(Permission::query()->pluck('name')->sort()->values()->all())->toBe(collect(Permissions::all())->sort()->values()->all())

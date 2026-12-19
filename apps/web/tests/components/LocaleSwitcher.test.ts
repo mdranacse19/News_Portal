@@ -1,5 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime';
 import { afterEach, describe, expect, it } from 'vitest';
+import { nextTick } from 'vue';
 import LocaleSwitcher from '~/components/LocaleSwitcher.vue';
 
 describe('LocaleSwitcher', () => {
@@ -21,6 +22,7 @@ describe('LocaleSwitcher', () => {
         useAlternates().value = { bn: '/bn/article/বৃষ্টি', en: '/en/article/rain' };
 
         const wrapper = await mountSuspended(LocaleSwitcher, { route: '/bn' });
+        await nextTick();
 
         expect(wrapper.get('[data-test="locale-switch"]').attributes('href')).toBe('/en/article/rain');
     });
@@ -29,6 +31,7 @@ describe('LocaleSwitcher', () => {
         useAlternates().value = { bn: '/bn/article/বৃষ্টি' };
 
         const wrapper = await mountSuspended(LocaleSwitcher, { route: '/bn' });
+        await nextTick();
 
         expect(wrapper.get('[data-test="locale-switch"]').attributes('href')).toBe('/en');
     });

@@ -25,12 +25,21 @@ const year = computed(() => format.number(new Date(now.value).getFullYear(), { u
                     <span class="headline text-2xl">{{ $t('site.name') }}</span>
                 </NuxtLink>
                 <p class="mt-3 max-w-xs text-sm">{{ $t('site.tagline') }}</p>
-                <div v-if="site?.contact.email || site?.contact.phone" class="mt-4 space-y-1 text-sm">
+                <div v-if="site?.contact.email || site?.contact.phone || site?.contact.chat_url" class="mt-4 space-y-1 text-sm">
                     <a v-if="site.contact.email" :href="`mailto:${site.contact.email}`" class="block hover:text-white">
                         {{ site.contact.email }}
                     </a>
                     <a v-if="site.contact.phone" :href="`tel:${site.contact.phone.replace(/\s+/g, '')}`" class="block hover:text-white">
                         {{ site.contact.phone }}
+                    </a>
+                    <a
+                        v-if="site.contact.chat_url"
+                        :href="site.contact.chat_url"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="block hover:text-white"
+                    >
+                        {{ $t('contact.chat') }}
                     </a>
                 </div>
                 <div v-if="hasSocial" class="mt-6">

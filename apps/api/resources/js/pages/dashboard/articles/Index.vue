@@ -441,7 +441,10 @@ function when(row: ArticleRow): string {
                             data.view_count.toLocaleString()
                         }}</template>
                     </Column>
-                    <Column header="" class="w-24">
+                    <Column class="w-24">
+                        <template #header
+                            ><span class="sr-only">Actions</span></template
+                        >
                         <template #body="{ data }">
                             <div class="flex justify-end gap-1">
                                 <Button

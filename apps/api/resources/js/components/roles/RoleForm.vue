@@ -164,7 +164,7 @@ function onUnselect(node: PermissionNode): void {
                         ><i class="pi pi-shield"
                     /></span>
                     <div>
-                        <h3>Permissions</h3>
+                        <h2>Permissions</h2>
                         <p>
                             Selecting any ability also selects the module's
                             Access ability.

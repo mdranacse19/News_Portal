@@ -126,9 +126,9 @@ function submit(): void {
                         ><i :class="isPhoto ? 'pi pi-images' : 'pi pi-video'"
                     /></span>
                     <div>
-                        <h3>
+                        <h2>
                             {{ isPhoto ? 'Photo gallery' : 'Video gallery' }}
-                        </h3>
+                        </h2>
                         <p>Title and introduction in each language.</p>
                     </div>
                 </header>
@@ -208,7 +208,7 @@ function submit(): void {
                         ><i class="pi pi-list"
                     /></span>
                     <div>
-                        <h3>{{ isPhoto ? 'Photos' : 'Videos' }}</h3>
+                        <h2>{{ isPhoto ? 'Photos' : 'Videos' }}</h2>
                         <p>
                             {{ form.items.length }} item(s), shown in this
                             order.
@@ -354,7 +354,7 @@ function submit(): void {
             <header class="admin-panel__head">
                 <span class="admin-panel__badge"><i class="pi pi-send" /></span>
                 <div>
-                    <h3>Publishing</h3>
+                    <h2>Publishing</h2>
                     <p>Status, cover and featuring.</p>
                 </div>
             </header>

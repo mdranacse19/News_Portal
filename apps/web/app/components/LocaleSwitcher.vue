@@ -4,21 +4,39 @@
  * author and gallery slugs differ per language, so those pages publish their
  * alternates; other pages map by path and missing translations fall back to
  * that language's homepage.
+ *
+ * The server renders siblings of the page without waiting for the page's data,
+ * so it cannot know the translated slug. Server and first client render therefore
+ * use the language homepage for those pages, and the exact link is applied once
+ * mounted (search engines get the translations from the hreflang tags).
  */
 withDefaults(defineProps<{ tone?: 'light' | 'dark' }>(), { tone: 'light' });
 
+const SLUG_PAGES = ['article-slug', 'category-slug', 'tag-slug', 'author-slug', 'gallery-slug'];
+
 const { locale, locales } = useI18n();
+const route = useRoute();
+const routeBaseName = useRouteBaseName();
 const switchLocalePath = useSwitchLocalePath();
 const alternates = useAlternates();
+const mounted = ref(false);
+
+onMounted(() => {
+    mounted.value = true;
+});
 
 const available = computed(() =>
     locales.value
         .filter((item) => item.code !== locale.value)
         .map((item) => {
-            const pageAlternates = alternates.value;
+            const pageAlternates = mounted.value ? alternates.value : null;
+            const baseName = routeBaseName(route);
+            const slugPage = typeof baseName === 'string' && SLUG_PAGES.includes(baseName);
             const to = pageAlternates
                 ? (pageAlternates[item.code] ?? `/${item.code}`)
-                : switchLocalePath(item.code) || `/${item.code}`;
+                : slugPage
+                  ? `/${item.code}`
+                  : switchLocalePath(item.code) || `/${item.code}`;
 
             return { ...item, to };
         }),

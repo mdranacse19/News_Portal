@@ -50,7 +50,7 @@ function submit(): void {
                     ><i class="pi pi-megaphone"
                 /></span>
                 <div>
-                    <h3>Advertisement</h3>
+                    <h2>Advertisement</h2>
                     <p>Where it shows and what it renders.</p>
                 </div>
             </header>
@@ -191,7 +191,7 @@ function submit(): void {
                     ><i class="pi pi-calendar"
                 /></span>
                 <div>
-                    <h3>Targeting</h3>
+                    <h2>Targeting</h2>
                     <p>Device, language and flight dates.</p>
                 </div>
             </header>

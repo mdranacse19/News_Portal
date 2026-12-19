@@ -130,7 +130,7 @@ function when(iso: string | null): string {
                         ><i class="pi pi-user"
                     /></span>
                     <div>
-                        <h3>{{ message.name }}</h3>
+                        <h2>{{ message.name }}</h2>
                         <p>
                             <ContactStatusTag :status="message.status" />
                         </p>

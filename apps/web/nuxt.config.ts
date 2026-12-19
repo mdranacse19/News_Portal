@@ -1,5 +1,8 @@
 import tailwindcss from '@tailwindcss/vite';
 
+const FONT_CSS =
+    'https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,700&family=Inter:wght@400;500;600;700&display=swap';
+
 export default defineNuxtConfig({
     compatibilityDate: '2026-12-01',
     devtools: { enabled: true },
@@ -46,11 +49,15 @@ export default defineNuxtConfig({
                     href: 'https://fonts.gstatic.com',
                     crossorigin: '',
                 },
+                // Loaded without blocking the first paint; system fonts show until it arrives.
                 {
                     rel: 'stylesheet',
-                    href: 'https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,700&family=Inter:wght@400;500;600;700&display=swap',
+                    href: FONT_CSS,
+                    media: 'print',
+                    onload: "this.media='all'",
                 },
             ],
+            noscript: [{ innerHTML: `<link rel="stylesheet" href="${FONT_CSS}">` }],
         },
     },
 
@@ -82,6 +89,9 @@ export default defineNuxtConfig({
         format: ['webp'],
         domains: ['localhost', '127.0.0.1'],
     },
+
+    // Static assets are pre-compressed at build time (gzip + brotli).
+    nitro: { compressPublicAssets: true },
 
     // Server HTML is identical for every visitor (consent is resolved in the
     // browser), so pages can be cached by Nitro and the CDN. Stale pages are

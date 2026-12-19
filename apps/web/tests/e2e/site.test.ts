@@ -88,8 +88,8 @@ describe('public site (SSR against the API)', async () => {
         expect(html).toContain(`href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(canonical)}"`);
         expect(html).toContain('https://wa.me/?text=');
 
-        // The language switch lands on the English translation, not the English homepage.
-        expect(html).toContain(`href="/en/article/${EN_SLUG}"`);
+        // The server cannot know the translated slug for the switcher; it links to the other edition's homepage until the page mounts.
+        expect(html).toContain('data-test="locale-switch"');
 
         const article = jsonLd(html).find((item) => item['@type'] === 'NewsArticle');
         const crumbs = jsonLd(html).find((item) => item['@type'] === 'BreadcrumbList');
@@ -142,6 +142,14 @@ describe('public site (SSR against the API)', async () => {
         expect(html).toContain('name="website"');
     });
 
+    it('lists the support channels configured in the admin', async () => {
+        const html = await $fetch<string>('/en/contact');
+
+        expect(html).toContain('data-test="contact-channels"');
+        expect(html).toContain('href="https://wa.me/8801000000000"');
+        expect(html).toContain('Sat–Thu, 9am–6pm');
+    });
+
     it('serves robots.txt pointing at the sitemap', async () => {
         const text = await $fetch<string>('/robots.txt');
 
@@ -191,6 +199,14 @@ describe('public site (SSR against the API)', async () => {
         expect(html).not.toContain('facebook.com/plugins/page.php');
         expect(html).not.toContain('data-test="consent-banner"');
         expect(html).toContain('data-test="facebook-page"');
+    });
+
+    it('server-renders nothing a Transition with `appear` would choke on while hydrating', async () => {
+        for (const path of ['/bn', '/en/contact']) {
+            const html = await $fetch<string>(path);
+
+            expect(html).not.toContain('<template><!----></template>');
+        }
     });
 
     it('never lets a shared cache keep search results or missing pages', async () => {

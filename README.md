@@ -8,6 +8,7 @@ Bengali / English news portal.
 | Public site | `apps/web` | Nuxt 4 (SSR), Tailwind 4, `@nuxtjs/i18n` | Reader-facing site (`/bn`, `/en`) |
 
 Planning docs live in [`docs/`](docs/) — the day-to-day checklist is [`docs/tasks-list.md`](docs/tasks-list.md).
+Running it: [`docs/operations.md`](docs/operations.md). Using it: [`docs/playbooks.md`](docs/playbooks.md). Launching it: [`docs/launch.md`](docs/launch.md).
 
 ## Requirements
 
@@ -54,6 +55,8 @@ Admin lives at http://localhost:8000/dashboard. Outside production the seeder cr
 | `editor@newsportal.test` | Editor — content, media, homepage |
 | `reporter@newsportal.test` | Reporter — own drafts, tags, uploads |
 | `moderator@newsportal.test` | Moderator — contact inbox |
+
+`php artisan migrate --seed` outside production also loads the nine categories, SEO defaults and a fictional bilingual newsroom (18 stories, galleries, a homepage layout) from `DemoContentSeeder`; it is skipped in production, where only permissions, roles, categories and SEO defaults are seeded.
 
 There is no public sign-up; staff accounts are created under **Administration → Users**.
 Permissions are defined in `app/Enums/Permissions.php`; run `php artisan db:seed --class=PermissionSeeder` after adding one.

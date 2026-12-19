@@ -96,6 +96,8 @@ Core Web Vitals targets on a mid-range phone over 4G (field p75 once there is tr
 | Initial JS | ≤ 150 kB gzip on article pages (ads and analytics load after consent and idle) |
 | Public API | p95 ≤ 300 ms uncached, ≤ 50 ms cached |
 
+Measured results and how to repeat them are in [launch.md](launch.md#2-quality-measurements). Static assets are pre-compressed at build time (`nitro.compressPublicAssets`); compress HTML and API responses at nginx or the CDN (gzip and brotli), which the Node server does not do.
+
 Query budgets are enforced by `tests/Feature/PublicApi/QueryBudgetTest.php`: no endpoint may issue more queries for 18 stories than for 3, an article page stays within 25 queries and the home page within 30.
 Lazy loading of relations is disabled outside production, so a missing `with()` fails a test instead of reaching readers.
 

@@ -1,6 +1,6 @@
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime';
 import { flushPromises } from '@vue/test-utils';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import ConsentBanner from '~/components/ConsentBanner.vue';
 import FacebookPage from '~/components/news/FacebookPage.vue';
 import type { PageType, SiteSettings } from '~/types/api';
@@ -16,7 +16,7 @@ mockNuxtImport('usePageType', () => () => computed(() => pageType.value));
 
 function settings(overrides: Partial<SiteSettings> = {}): SiteSettings {
     return {
-        contact: { email: null, phone: null },
+        contact: { email: null, phone: null, hours: null, chat_url: null },
         social: { facebook: 'https://www.facebook.com/newsportal', x: null, youtube: null, instagram: null, linkedin: null, facebook_page_embed: true },
         analytics: { ga4_id: 'G-TEST1234', gtm_id: null },
         consent: { required: true },
@@ -31,6 +31,11 @@ function resetConsent(): void {
     useState('consent-restored').value = false;
     useState('adsense-requested').value = false;
 }
+
+// The consent plugin restores the stored choice once the app is idle; let it finish so it cannot race a test.
+beforeAll(async () => {
+    await new Promise<void>((resolve) => onNuxtReady(() => resolve()));
+});
 
 beforeEach(() => {
     siteRef.value = settings();

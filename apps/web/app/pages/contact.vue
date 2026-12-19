@@ -3,6 +3,7 @@ import { FetchError } from 'ofetch';
 
 const { t, locale } = useI18n();
 const { $api } = useNuxtApp();
+const site = useSite();
 
 useStaticSeo({ title: () => t('contact.title'), description: () => t('contact.intro') });
 
@@ -51,6 +52,26 @@ async function submit() {
         <div class="mx-auto max-w-2xl">
             <h1 class="headline section-title text-3xl md:text-4xl" data-test="page-title">{{ t('contact.title') }}</h1>
             <p class="mt-4 text-lg text-ink-soft">{{ t('contact.intro') }}</p>
+
+            <section
+                v-if="site?.contact.chat_url || site?.contact.hours"
+                class="mt-6 border border-rule p-4"
+                :aria-label="t('contact.reachUs')"
+                data-test="contact-channels"
+            >
+                <h2 class="text-sm font-semibold tracking-wide uppercase">{{ t('contact.reachUs') }}</h2>
+                <a
+                    v-if="site.contact.chat_url"
+                    :href="site.contact.chat_url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="mt-2 inline-block font-semibold text-brand underline"
+                    data-test="contact-chat"
+                >
+                    {{ t('contact.chat') }}
+                </a>
+                <p v-if="site.contact.hours" class="mt-2 text-sm text-ink-soft">{{ t('contact.hours', { hours: site.contact.hours }) }}</p>
+            </section>
 
             <p
                 v-if="notice"

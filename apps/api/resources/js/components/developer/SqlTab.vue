@@ -167,7 +167,7 @@ onMounted(loadTables);
                 <span class="admin-panel__badge"
                     ><i class="pi pi-table"
                 /></span>
-                <h3>{{ t('Tables') }} ({{ tables.length }})</h3>
+                <h2>{{ t('Tables') }} ({{ tables.length }})</h2>
             </header>
             <div
                 class="flex max-h-[calc(70vh-60px)] flex-col gap-2 overflow-y-auto p-2"

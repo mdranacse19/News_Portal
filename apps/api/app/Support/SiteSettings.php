@@ -30,6 +30,8 @@ class SiteSettings
             'general' => [
                 'contact_email' => null,
                 'contact_phone' => null,
+                'support_hours' => null,
+                'chat_url' => null,
                 'notify_email' => null,
             ],
             'social' => [
@@ -66,6 +68,8 @@ class SiteSettings
             'general' => [
                 'contact_email' => ['nullable', 'email', 'max:190'],
                 'contact_phone' => ['nullable', 'string', 'max:40'],
+                'support_hours' => ['nullable', 'string', 'max:120'],
+                'chat_url' => ['nullable', 'url:https', 'max:255'],
                 'notify_email' => ['nullable', 'email', 'max:190'],
             ],
             'social' => [
@@ -141,6 +145,8 @@ class SiteSettings
             'contact' => [
                 'email' => $general['contact_email'],
                 'phone' => $general['contact_phone'],
+                'hours' => $general['support_hours'],
+                'chat_url' => $general['chat_url'],
             ],
             'social' => [
                 'facebook' => $social['facebook_url'],

@@ -51,9 +51,9 @@ function submit(): void {
             class="space-y-4 rounded-lg border border-border p-4"
             :lang="locale"
         >
-            <h4 class="text-sm font-semibold">
+            <h3 class="text-sm font-semibold">
                 {{ localeNames[locale] ?? locale }}
-            </h4>
+            </h3>
             <div class="grid gap-4 md:grid-cols-3">
                 <FormField
                     class="md:col-span-2"

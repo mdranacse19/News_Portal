@@ -72,7 +72,7 @@ function error(key: string): string | undefined {
                     ><i class="pi pi-id-card"
                 /></span>
                 <div>
-                    <h3>Byline and biography</h3>
+                    <h2>Byline and biography</h2>
                     <p>Shown under articles and on the author page.</p>
                 </div>
             </header>
@@ -160,7 +160,7 @@ function error(key: string): string | undefined {
                         ><i class="pi pi-user"
                     /></span>
                     <div>
-                        <h3>Profile</h3>
+                        <h2>Profile</h2>
                         <p>Photo, contact and staff account.</p>
                     </div>
                 </header>
@@ -218,7 +218,7 @@ function error(key: string): string | undefined {
                         ><i class="pi pi-share-alt"
                     /></span>
                     <div>
-                        <h3>Social profiles</h3>
+                        <h2>Social profiles</h2>
                         <p>Full links, e.g. https://x.com/name</p>
                     </div>
                 </header>

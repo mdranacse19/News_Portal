@@ -8,7 +8,6 @@ const { pending, decide } = useConsent();
 
 <template>
     <Transition
-        appear
         enter-active-class="transition duration-300 ease-out-soft"
         enter-from-class="translate-y-full"
         leave-active-class="transition duration-200 ease-in"
