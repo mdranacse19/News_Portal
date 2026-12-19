@@ -1,0 +1,36 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('media_files', function (Blueprint $table) {
+            $table->id();
+            $table->string('disk', 32);
+            $table->string('path');
+            $table->string('type', 16)->index();
+            $table->string('original_name');
+            $table->string('mime_type', 100);
+            $table->string('extension', 10);
+            $table->unsignedBigInteger('size');
+            $table->unsignedInteger('width')->nullable();
+            $table->unsignedInteger('height')->nullable();
+            $table->json('alt')->nullable();
+            $table->json('caption')->nullable();
+            $table->string('credit')->nullable();
+            $table->json('variants')->nullable();
+            $table->string('hash', 64)->nullable()->index();
+            $table->foreignId('uploaded_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('media_files');
+    }
+};

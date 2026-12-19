@@ -1,7 +1,7 @@
 <?php
 
+use App\Support\Purify\NewsHtmlDefinition;
 use Stevebauman\Purify\Cache\CacheDefinitionCache;
-use Stevebauman\Purify\Definitions\Html5Definition;
 
 return [
 
@@ -50,6 +50,24 @@ return [
             'AutoFormat.RemoveEmpty' => false,
         ],
 
+        // Article bodies written in the admin rich editor (Tiptap).
+        'article' => [
+            'Core.Encoding' => 'utf-8',
+            'HTML.Doctype' => 'HTML 4.01 Transitional',
+            'HTML.Allowed' => 'h2,h3,h4,p,br,hr,b,strong,i,em,u,s,del,sub,sup,code,pre,blockquote,ul,ol,li,'
+                .'a[href|title|target|rel],img[src|alt|title|width|height],figure,figcaption,div[data-youtube-video],'
+                .'table,thead,tbody,tr,th[colspan|rowspan],td[colspan|rowspan],'
+                .'iframe[src|width|height|frameborder|allowfullscreen]',
+            'HTML.SafeIframe' => true,
+            'URI.SafeIframeRegexp' => '%^https://(www\.youtube(-nocookie)?\.com/embed/|www\.facebook\.com/plugins/video\.php)%',
+            'HTML.TargetBlank' => true,
+            'HTML.TargetNoopener' => true,
+            'Attr.AllowedFrameTargets' => ['_blank'],
+            'URI.AllowedSchemes' => ['http' => true, 'https' => true, 'mailto' => true],
+            'AutoFormat.AutoParagraph' => false,
+            'AutoFormat.RemoveEmpty' => true,
+        ],
+
     ],
 
     /*
@@ -69,7 +87,7 @@ return [
     |
     */
 
-    'definitions' => Html5Definition::class,
+    'definitions' => NewsHtmlDefinition::class,
 
     /*
     |--------------------------------------------------------------------------

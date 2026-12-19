@@ -1,5 +1,10 @@
 <?php
 
+use App\Http\Controllers\Dashboard\Content\ArticleController;
+use App\Http\Controllers\Dashboard\Content\AuthorController;
+use App\Http\Controllers\Dashboard\Content\CategoryController;
+use App\Http\Controllers\Dashboard\Content\MediaController;
+use App\Http\Controllers\Dashboard\Content\TagController;
 use App\Http\Controllers\Dashboard\DashboardController;
 use App\Http\Controllers\Dashboard\Developer\DeveloperConsoleController;
 use App\Http\Controllers\Dashboard\Developer\DeveloperDatabaseController;
@@ -53,6 +58,35 @@ Route::prefix('dashboard')->middleware(['auth', 'verified', 'active'])->group(fu
                 Route::delete('logs/{file}', [DeveloperLogController::class, 'clear'])->name('logs.clear');
             });
         });
+
+    // Newsroom
+    Route::middleware('can:article_access')->group(function () {
+        Route::post('articles/bulk', [ArticleController::class, 'bulk'])->name('articles.bulk');
+        Route::post('articles/{id}/restore', [ArticleController::class, 'restore'])->whereNumber('id')->name('articles.restore');
+        Route::get('articles/{article}/preview', [ArticleController::class, 'preview'])->name('articles.preview');
+        Route::post('articles/{article}/revisions/{revision}/restore', [ArticleController::class, 'restoreRevision'])
+            ->name('articles.revisions.restore');
+        Route::resource('articles', ArticleController::class)->except(['show']);
+    });
+
+    Route::middleware('can:category_access')->group(function () {
+        Route::post('categories/{id}/restore', [CategoryController::class, 'restore'])->whereNumber('id')->name('categories.restore');
+        Route::resource('categories', CategoryController::class)->except(['show']);
+    });
+
+    Route::middleware('can:tag_access')->group(function () {
+        Route::get('tags/search', [TagController::class, 'search'])->name('tags.search');
+        Route::resource('tags', TagController::class)->only(['index', 'store', 'update', 'destroy']);
+    });
+
+    Route::middleware('can:author_access')->group(function () {
+        Route::resource('authors', AuthorController::class)->except(['show']);
+    });
+
+    Route::middleware('can:media_access')->group(function () {
+        Route::get('media/browse', [MediaController::class, 'browse'])->name('media.browse');
+        Route::resource('media', MediaController::class)->only(['index', 'store', 'update', 'destroy']);
+    });
 
     Route::middleware('can:role_access')->group(function () {
         Route::resource('roles', RoleController::class)->except(['show']);

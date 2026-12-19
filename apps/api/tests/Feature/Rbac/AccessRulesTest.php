@@ -53,7 +53,7 @@ test('shared props expose roles, permissions and the developer flag', function (
             ->where('auth.impersonation', null)
             ->where('auth.permissions', fn ($permissions) => collect($permissions)->contains('article_publish') && ! collect($permissions)->contains('user_access'))
             ->where('content.locales', ['bn', 'en'])
-            ->where('stats.users', 1));
+            ->where('stats.users', null));
 });
 
 test('inactive users cannot sign in', function () {

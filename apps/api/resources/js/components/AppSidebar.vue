@@ -2,8 +2,13 @@
 import { Link, usePage } from '@inertiajs/vue3';
 import {
     ExternalLink,
+    FolderTree,
+    Images,
     LayoutGrid,
+    Newspaper,
+    PenLine,
     ShieldCheck,
+    Tags,
     Terminal,
     Users,
 } from '@lucide/vue';
@@ -23,8 +28,13 @@ import {
 } from '@/components/ui/sidebar';
 import { hasPermission, isDeveloper } from '@/lib/authorization';
 import { dashboard } from '@/routes';
+import { index as articlesIndex } from '@/routes/articles';
+import { index as authorsIndex } from '@/routes/authors';
+import { index as categoriesIndex } from '@/routes/categories';
 import { index as developerConsole } from '@/routes/developer';
+import { index as mediaIndex } from '@/routes/media';
 import { index as rolesIndex } from '@/routes/roles';
+import { index as tagsIndex } from '@/routes/tags';
 import { index as usersIndex } from '@/routes/users';
 import type { NavGroup, NavItem } from '@/types';
 
@@ -33,7 +43,44 @@ const page = usePage();
 const groups: NavGroup[] = [
     {
         label: 'Newsroom',
-        items: [{ title: 'Dashboard', href: dashboard(), icon: LayoutGrid }],
+        items: [
+            { title: 'Dashboard', href: dashboard(), icon: LayoutGrid },
+            {
+                title: 'Articles',
+                href: articlesIndex(),
+                icon: Newspaper,
+                permission: 'article_access',
+            },
+            {
+                title: 'Categories',
+                href: categoriesIndex(),
+                icon: FolderTree,
+                permission: 'category_access',
+            },
+            {
+                title: 'Tags',
+                href: tagsIndex(),
+                icon: Tags,
+                permission: 'tag_access',
+            },
+            {
+                title: 'Authors',
+                href: authorsIndex(),
+                icon: PenLine,
+                permission: 'author_access',
+            },
+        ],
+    },
+    {
+        label: 'Media',
+        items: [
+            {
+                title: 'Media Library',
+                href: mediaIndex(),
+                icon: Images,
+                permission: 'media_access',
+            },
+        ],
     },
     {
         label: 'Administration',

@@ -198,4 +198,56 @@
     .list-table-shell .p-datatable-tbody > tr > td {
         @apply text-[13px];
     }
+
+    .rich-editor__content {
+        @apply min-h-80 px-4 py-3 text-[15px] leading-7 outline-none;
+    }
+
+    .rich-editor__content > * + * {
+        @apply mt-3;
+    }
+
+    .rich-editor__content h2 {
+        @apply text-xl font-bold;
+    }
+
+    .rich-editor__content h3 {
+        @apply text-lg font-semibold;
+    }
+
+    .rich-editor__content h4 {
+        @apply font-semibold;
+    }
+
+    .rich-editor__content ul {
+        @apply list-disc pl-6;
+    }
+
+    .rich-editor__content ol {
+        @apply list-decimal pl-6;
+    }
+
+    .rich-editor__content blockquote {
+        @apply border-l-4 border-[#b80000] pl-4 text-muted-foreground italic;
+    }
+
+    .rich-editor__content a {
+        @apply text-[#b80000] underline;
+    }
+
+    .rich-editor__content img {
+        @apply h-auto max-w-full rounded;
+    }
+
+    .rich-editor__content iframe {
+        @apply aspect-video h-auto w-full max-w-2xl rounded;
+    }
+
+    .rich-editor__content hr {
+        @apply my-4 border-border;
+    }
+
+    .rich-editor__content .ProseMirror-selectednode {
+        @apply outline-2 outline-[#b80000];
+    }
 }

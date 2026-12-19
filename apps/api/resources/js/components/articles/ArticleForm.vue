@@ -1,0 +1,772 @@
+<script setup lang="ts">
+import { Link, router, useForm, usePage } from '@inertiajs/vue3';
+import AutoComplete from 'primevue/autocomplete';
+import type { AutoCompleteCompleteEvent } from 'primevue/autocomplete';
+import Button from 'primevue/button';
+import DatePicker from 'primevue/datepicker';
+import InputText from 'primevue/inputtext';
+import Message from 'primevue/message';
+import Select from 'primevue/select';
+import Tag from 'primevue/tag';
+import Textarea from 'primevue/textarea';
+import ToggleSwitch from 'primevue/toggleswitch';
+import { useConfirm } from 'primevue/useconfirm';
+import { computed, ref } from 'vue';
+import FormField from '@/components/content/FormField.vue';
+import LocaleTabs from '@/components/content/LocaleTabs.vue';
+import RichEditor from '@/components/content/RichEditor.vue';
+import MediaField from '@/components/media/MediaField.vue';
+import { errorMessage, getJson } from '@/lib/http';
+import { clone } from '@/lib/utils';
+import { destroy, index as articlesIndex, preview } from '@/routes/articles';
+import { restore as restoreRevision } from '@/routes/articles/revisions';
+import { search as searchTags } from '@/routes/tags';
+import type {
+    ArticleStatus,
+    MediaItem,
+    Option,
+    StatusOption,
+    Translations,
+} from '@/types/content';
+
+export type ArticleFields =
+    | 'title'
+    | 'slug'
+    | 'kicker'
+    | 'summary'
+    | 'body'
+    | 'seo_title'
+    | 'seo_description';
+
+export type ArticleFormValues = {
+    status: ArticleStatus;
+    publish_at: string | null;
+    category_id: number | null;
+    author_id: number | null;
+    tags: Option[];
+    is_featured: boolean;
+    is_breaking: boolean;
+    featured_media_id: number | null;
+    featured_media: MediaItem | null;
+    video_url: string | null;
+    video_media_id: number | null;
+    video_media: MediaItem | null;
+    translations: Translations<ArticleFields>;
+};
+
+export type Revision = {
+    id: number;
+    user: string | null;
+    created_at: string | null;
+    title: string | null;
+};
+
+type TagChoice = Option<number | null> & { isNew?: boolean };
+
+const props = defineProps<{
+    action: { url: string; method: 'post' | 'put' };
+    initial: ArticleFormValues;
+    statuses: StatusOption[];
+    categories: Option[];
+    authors: Option[];
+    can: {
+        publish: boolean;
+        feature: boolean;
+        create_tags: boolean;
+        upload_media: boolean;
+    };
+    article?: {
+        id: number;
+        published_at: string | null;
+        updated_at: string | null;
+        reading_time: number;
+        view_count: number;
+        creator: string | null;
+        can_delete: boolean;
+    };
+    revisions?: Revision[];
+    submitLabel: string;
+}>();
+
+// Kept in script: a literal URL in a template attribute breaks vue-tsc's code generation.
+const videoPlaceholder = 'https://www.youtube.com/watch?v=…';
+
+const page = usePage();
+const confirm = useConfirm();
+const frontendUrl = page.props.content.frontendUrl;
+const dateFormat = new Intl.DateTimeFormat(undefined, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+});
+
+const initial = clone(props.initial);
+const form = useForm({
+    ...initial,
+    publish_at: initial.publish_at ? new Date(initial.publish_at) : null,
+    tags: initial.tags as TagChoice[],
+});
+
+const statusSeverity = computed(
+    () =>
+        props.statuses.find((s) => s.value === form.status)?.severity ??
+        'secondary',
+);
+
+function submit(): void {
+    form.transform((data) => ({
+        status: data.status,
+        publish_at:
+            data.status === 'scheduled' && data.publish_at
+                ? data.publish_at.toISOString()
+                : null,
+        category_id: data.category_id,
+        author_id: data.author_id,
+        tag_ids: data.tags
+            .filter((t) => !t.isNew && t.value !== null)
+            .map((t) => t.value),
+        new_tags: data.tags.filter((t) => t.isNew).map((t) => t.label),
+        is_featured: data.is_featured,
+        is_breaking: data.is_breaking,
+        featured_media_id: data.featured_media_id,
+        video_url: data.video_url || null,
+        video_media_id: data.video_media_id,
+        translations: data.translations,
+    })).submit(props.action.method, props.action.url, { preserveScroll: true });
+}
+
+function error(key: string): string | undefined {
+    return (form.errors as Record<string, string | undefined>)[key];
+}
+
+// Tags: search existing ones, or offer to create what was typed.
+const tagSuggestions = ref<TagChoice[]>([]);
+const tagError = ref<string | null>(null);
+
+async function completeTags(event: AutoCompleteCompleteEvent): Promise<void> {
+    const term = event.query.trim();
+    tagError.value = null;
+
+    try {
+        const result = await getJson<{ data: Option[] }>(
+            searchTags.url({ query: { q: term } }),
+        );
+        const chosen = new Set(form.tags.map((t) => t.label.toLowerCase()));
+        const found: TagChoice[] = result.data.filter(
+            (t) => !chosen.has(t.label.toLowerCase()),
+        );
+        const exact = result.data.some((t) =>
+            t.label.toLowerCase().split(' / ').includes(term.toLowerCase()),
+        );
+
+        if (
+            term &&
+            !exact &&
+            props.can.create_tags &&
+            !chosen.has(term.toLowerCase())
+        ) {
+            found.push({ value: null, label: term, isNew: true });
+        }
+
+        tagSuggestions.value = found;
+    } catch (e) {
+        tagError.value = errorMessage(e);
+    }
+}
+
+// SEO preview (search result snippet).
+function seoPreview(locale: string) {
+    const t = form.translations[locale];
+    const text = (html: string | null) =>
+        (html ?? '')
+            .replace(/<[^>]+>/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+
+    return {
+        title: t.seo_title || t.title || 'Headline',
+        description: (t.seo_description || t.summary || text(t.body)).slice(
+            0,
+            170,
+        ),
+        url: `${frontendUrl.replace(/^https?:\/\//, '')}/${locale}/…/${t.slug || 'slug'}`,
+    };
+}
+
+function remove(): void {
+    if (!props.article) {
+        return;
+    }
+
+    confirm.require({
+        header: 'Delete article',
+        message:
+            'Move this article to trash? It is removed from the site straight away.',
+        icon: 'pi pi-exclamation-triangle',
+        acceptProps: { label: 'Delete', severity: 'danger' },
+        rejectProps: { label: 'Cancel', severity: 'secondary', text: true },
+        accept: () => router.delete(destroy(props.article!.id).url),
+    });
+}
+
+function restore(revision: Revision): void {
+    if (!props.article) {
+        return;
+    }
+
+    confirm.require({
+        header: 'Restore revision',
+        message: `Replace the current text with the version saved ${revision.created_at ? dateFormat.format(new Date(revision.created_at)) : ''}? Unsaved changes are lost; the current version stays in history.`,
+        icon: 'pi pi-history',
+        acceptProps: { label: 'Restore' },
+        rejectProps: { label: 'Cancel', severity: 'secondary', text: true },
+        accept: () =>
+            router.post(
+                restoreRevision([props.article!.id, revision.id]).url,
+                {},
+                { preserveScroll: true },
+            ),
+    });
+}
+</script>
+
+<template>
+    <form class="grid gap-4 xl:grid-cols-3" @submit.prevent="submit">
+        <div class="space-y-4 xl:col-span-2">
+            <section class="admin-panel">
+                <div class="admin-panel__body">
+                    <LocaleTabs
+                        :errors="form.errors"
+                        :filled="(locale) => !!form.translations[locale]?.title"
+                    >
+                        <template #default="{ locale }">
+                            <div class="space-y-4">
+                                <FormField
+                                    label="Headline"
+                                    :input-id="`title-${locale}`"
+                                    :error="
+                                        error(`translations.${locale}.title`)
+                                    "
+                                >
+                                    <InputText
+                                        :id="`title-${locale}`"
+                                        v-model="
+                                            form.translations[locale].title
+                                        "
+                                        class="w-full !text-lg !font-semibold"
+                                        :lang="locale"
+                                        :invalid="
+                                            !!error(
+                                                `translations.${locale}.title`,
+                                            )
+                                        "
+                                        :placeholder="
+                                            locale === 'bn'
+                                                ? 'শিরোনাম লিখুন'
+                                                : 'Write a headline'
+                                        "
+                                    />
+                                </FormField>
+                                <div class="grid gap-4 md:grid-cols-3">
+                                    <FormField
+                                        label="Kicker"
+                                        :input-id="`kicker-${locale}`"
+                                        :error="
+                                            error(
+                                                `translations.${locale}.kicker`,
+                                            )
+                                        "
+                                        hint="Short label above the headline, e.g. “Live” or “Analysis”."
+                                    >
+                                        <InputText
+                                            :id="`kicker-${locale}`"
+                                            v-model="
+                                                form.translations[locale].kicker
+                                            "
+                                            class="w-full"
+                                            maxlength="80"
+                                            :lang="locale"
+                                        />
+                                    </FormField>
+                                    <FormField
+                                        class="md:col-span-2"
+                                        label="Summary"
+                                        :input-id="`summary-${locale}`"
+                                        :error="
+                                            error(
+                                                `translations.${locale}.summary`,
+                                            )
+                                        "
+                                        hint="One or two sentences shown on cards and in search results."
+                                    >
+                                        <Textarea
+                                            :id="`summary-${locale}`"
+                                            v-model="
+                                                form.translations[locale]
+                                                    .summary
+                                            "
+                                            rows="2"
+                                            auto-resize
+                                            class="w-full"
+                                            maxlength="600"
+                                            :lang="locale"
+                                        />
+                                    </FormField>
+                                </div>
+                                <FormField
+                                    label="Story"
+                                    :input-id="`body-${locale}`"
+                                    :error="
+                                        error(`translations.${locale}.body`)
+                                    "
+                                >
+                                    <RichEditor
+                                        :id="`body-${locale}`"
+                                        v-model="form.translations[locale].body"
+                                        :invalid="
+                                            !!error(
+                                                `translations.${locale}.body`,
+                                            )
+                                        "
+                                        :lang="locale"
+                                    />
+                                </FormField>
+
+                                <details
+                                    class="rounded-lg border border-border"
+                                >
+                                    <summary
+                                        class="cursor-pointer px-3 py-2 text-sm font-medium"
+                                    >
+                                        <i class="pi pi-search mr-1 text-xs" />
+                                        SEO and link
+                                    </summary>
+                                    <div
+                                        class="grid gap-4 border-t border-border p-3 md:grid-cols-2"
+                                    >
+                                        <FormField
+                                            label="Slug"
+                                            :input-id="`slug-${locale}`"
+                                            :error="
+                                                error(
+                                                    `translations.${locale}.slug`,
+                                                )
+                                            "
+                                            hint="Leave empty to build it from the headline."
+                                        >
+                                            <InputText
+                                                :id="`slug-${locale}`"
+                                                v-model="
+                                                    form.translations[locale]
+                                                        .slug
+                                                "
+                                                class="w-full"
+                                                :lang="locale"
+                                            />
+                                        </FormField>
+                                        <FormField
+                                            :label="`SEO title (${(form.translations[locale].seo_title ?? '').length}/70)`"
+                                            :input-id="`seo-title-${locale}`"
+                                            :error="
+                                                error(
+                                                    `translations.${locale}.seo_title`,
+                                                )
+                                            "
+                                        >
+                                            <InputText
+                                                :id="`seo-title-${locale}`"
+                                                v-model="
+                                                    form.translations[locale]
+                                                        .seo_title
+                                                "
+                                                class="w-full"
+                                                maxlength="70"
+                                                :lang="locale"
+                                            />
+                                        </FormField>
+                                        <FormField
+                                            class="md:col-span-2"
+                                            :label="`SEO description (${(form.translations[locale].seo_description ?? '').length}/170)`"
+                                            :input-id="`seo-description-${locale}`"
+                                            :error="
+                                                error(
+                                                    `translations.${locale}.seo_description`,
+                                                )
+                                            "
+                                        >
+                                            <Textarea
+                                                :id="`seo-description-${locale}`"
+                                                v-model="
+                                                    form.translations[locale]
+                                                        .seo_description
+                                                "
+                                                rows="2"
+                                                class="w-full"
+                                                maxlength="170"
+                                                :lang="locale"
+                                            />
+                                        </FormField>
+                                        <div
+                                            class="rounded-md bg-muted/50 p-3 md:col-span-2"
+                                            :lang="locale"
+                                        >
+                                            <div
+                                                class="text-xs text-emerald-700 dark:text-emerald-400"
+                                            >
+                                                {{ seoPreview(locale).url }}
+                                            </div>
+                                            <div
+                                                class="truncate text-base text-blue-700 dark:text-blue-400"
+                                            >
+                                                {{ seoPreview(locale).title }}
+                                            </div>
+                                            <div
+                                                class="line-clamp-2 text-xs text-muted-foreground"
+                                            >
+                                                {{
+                                                    seoPreview(locale)
+                                                        .description
+                                                }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </details>
+                            </div>
+                        </template>
+                    </LocaleTabs>
+                </div>
+            </section>
+        </div>
+
+        <div class="space-y-4">
+            <section class="admin-panel">
+                <header class="admin-panel__head admin-panel__head--split">
+                    <div>
+                        <h3>Publishing</h3>
+                        <p v-if="article?.published_at">
+                            Published
+                            {{
+                                dateFormat.format(
+                                    new Date(article.published_at),
+                                )
+                            }}
+                        </p>
+                        <p v-else>Not published yet</p>
+                    </div>
+                    <Tag
+                        :value="
+                            statuses.find((s) => s.value === form.status)
+                                ?.label ?? form.status
+                        "
+                        :severity="statusSeverity"
+                    />
+                </header>
+                <div class="admin-panel__body space-y-4">
+                    <FormField
+                        label="Status"
+                        input-id="status"
+                        :error="form.errors.status"
+                    >
+                        <Select
+                            v-model="form.status"
+                            input-id="status"
+                            :options="statuses"
+                            option-label="label"
+                            option-value="value"
+                            class="w-full"
+                            :invalid="!!form.errors.status"
+                        />
+                    </FormField>
+                    <Message
+                        v-if="!can.publish"
+                        severity="secondary"
+                        size="small"
+                        variant="simple"
+                    >
+                        Submit the story for review; an editor publishes it.
+                    </Message>
+                    <FormField
+                        v-if="form.status === 'scheduled'"
+                        label="Publish at"
+                        input-id="publish_at"
+                        :error="form.errors.publish_at"
+                    >
+                        <DatePicker
+                            v-model="form.publish_at"
+                            input-id="publish_at"
+                            show-time
+                            hour-format="24"
+                            :min-date="new Date()"
+                            show-icon
+                            fluid
+                        />
+                    </FormField>
+                    <div class="space-y-2">
+                        <label
+                            class="flex items-center gap-3 text-sm"
+                            :class="{ 'opacity-60': !can.feature }"
+                        >
+                            <ToggleSwitch
+                                v-model="form.is_breaking"
+                                :disabled="!can.feature"
+                            />
+                            Breaking news
+                        </label>
+                        <label
+                            class="flex items-center gap-3 text-sm"
+                            :class="{ 'opacity-60': !can.feature }"
+                        >
+                            <ToggleSwitch
+                                v-model="form.is_featured"
+                                :disabled="!can.feature"
+                            />
+                            Featured on the homepage
+                        </label>
+                    </div>
+                    <dl
+                        v-if="article"
+                        class="grid grid-cols-2 gap-1 text-xs text-muted-foreground"
+                    >
+                        <dt>Reading time</dt>
+                        <dd>{{ article.reading_time }} min</dd>
+                        <dt>Views</dt>
+                        <dd>{{ article.view_count.toLocaleString() }}</dd>
+                        <template v-if="article.creator">
+                            <dt>Created by</dt>
+                            <dd>{{ article.creator }}</dd>
+                        </template>
+                        <template v-if="article.updated_at">
+                            <dt>Last saved</dt>
+                            <dd>
+                                {{
+                                    dateFormat.format(
+                                        new Date(article.updated_at),
+                                    )
+                                }}
+                            </dd>
+                        </template>
+                    </dl>
+                </div>
+                <footer class="admin-panel__footer flex-wrap">
+                    <Button
+                        v-if="article?.can_delete"
+                        type="button"
+                        icon="pi pi-trash"
+                        severity="danger"
+                        text
+                        aria-label="Delete article"
+                        class="mr-auto"
+                        @click="remove"
+                    />
+                    <a
+                        v-if="article"
+                        :href="preview(article.id).url"
+                        target="_blank"
+                        rel="noopener"
+                    >
+                        <Button
+                            type="button"
+                            label="Preview"
+                            icon="pi pi-eye"
+                            severity="secondary"
+                            outlined
+                        />
+                    </a>
+                    <Link v-else :href="articlesIndex()">
+                        <Button
+                            type="button"
+                            label="Cancel"
+                            severity="secondary"
+                            text
+                        />
+                    </Link>
+                    <Button
+                        type="submit"
+                        :label="submitLabel"
+                        icon="pi pi-check"
+                        :loading="form.processing"
+                    />
+                </footer>
+            </section>
+
+            <section class="admin-panel">
+                <header class="admin-panel__head">
+                    <div>
+                        <h3>Section and byline</h3>
+                    </div>
+                </header>
+                <div class="admin-panel__body space-y-4">
+                    <FormField
+                        label="Category"
+                        input-id="category_id"
+                        :error="form.errors.category_id"
+                    >
+                        <Select
+                            v-model="form.category_id"
+                            input-id="category_id"
+                            :options="categories"
+                            option-label="label"
+                            option-value="value"
+                            placeholder="Choose a category"
+                            filter
+                            class="w-full"
+                            :invalid="!!form.errors.category_id"
+                        />
+                    </FormField>
+                    <FormField
+                        label="Author"
+                        input-id="author_id"
+                        :error="form.errors.author_id"
+                    >
+                        <Select
+                            v-model="form.author_id"
+                            input-id="author_id"
+                            :options="authors"
+                            option-label="label"
+                            option-value="value"
+                            placeholder="No byline"
+                            show-clear
+                            filter
+                            class="w-full"
+                        />
+                    </FormField>
+                    <FormField
+                        label="Tags"
+                        input-id="tags"
+                        :error="
+                            tagError ?? error('tag_ids') ?? error('new_tags')
+                        "
+                        :hint="
+                            can.create_tags
+                                ? 'Type to search, or add a new tag.'
+                                : 'Type to search existing tags.'
+                        "
+                    >
+                        <AutoComplete
+                            v-model="form.tags"
+                            input-id="tags"
+                            multiple
+                            fluid
+                            :suggestions="tagSuggestions"
+                            option-label="label"
+                            :delay="250"
+                            @complete="completeTags"
+                        >
+                            <template #option="{ option }">
+                                <span v-if="option.isNew"
+                                    ><i class="pi pi-plus mr-1 text-xs" /> Add
+                                    “{{ option.label }}”</span
+                                >
+                                <span v-else>{{ option.label }}</span>
+                            </template>
+                        </AutoComplete>
+                    </FormField>
+                </div>
+            </section>
+
+            <section class="admin-panel">
+                <header class="admin-panel__head">
+                    <div>
+                        <h3>Featured image</h3>
+                        <p>
+                            Shown on cards, at the top of the story and when
+                            shared.
+                        </p>
+                    </div>
+                </header>
+                <div class="admin-panel__body">
+                    <MediaField
+                        v-model="form.featured_media_id"
+                        v-model:media="form.featured_media"
+                    />
+                    <Message
+                        v-if="form.errors.featured_media_id"
+                        severity="error"
+                        size="small"
+                        variant="simple"
+                    >
+                        {{ form.errors.featured_media_id }}
+                    </Message>
+                </div>
+            </section>
+
+            <section class="admin-panel">
+                <header class="admin-panel__head">
+                    <div>
+                        <h3>Video</h3>
+                        <p>A YouTube or Facebook link, or an uploaded clip.</p>
+                    </div>
+                </header>
+                <div class="admin-panel__body space-y-4">
+                    <FormField
+                        label="Video link"
+                        input-id="video_url"
+                        :error="form.errors.video_url"
+                    >
+                        <InputText
+                            id="video_url"
+                            v-model="form.video_url"
+                            type="url"
+                            class="w-full"
+                            :placeholder="videoPlaceholder"
+                            :invalid="!!form.errors.video_url"
+                        />
+                    </FormField>
+                    <FormField
+                        label="Or uploaded video"
+                        :error="form.errors.video_media_id"
+                    >
+                        <MediaField
+                            v-model="form.video_media_id"
+                            v-model:media="form.video_media"
+                            type="video"
+                            label="Choose video"
+                        />
+                    </FormField>
+                </div>
+            </section>
+
+            <section v-if="revisions?.length" class="admin-panel">
+                <header class="admin-panel__head">
+                    <div>
+                        <h3>History</h3>
+                        <p>Earlier versions, newest first.</p>
+                    </div>
+                </header>
+                <ul class="divide-y divide-border">
+                    <li
+                        v-for="revision in revisions"
+                        :key="revision.id"
+                        class="flex items-center justify-between gap-2 px-4 py-2"
+                    >
+                        <div class="min-w-0">
+                            <div class="truncate text-sm">
+                                {{ revision.title ?? 'Untitled' }}
+                            </div>
+                            <div class="text-xs text-muted-foreground">
+                                {{
+                                    revision.created_at
+                                        ? dateFormat.format(
+                                              new Date(revision.created_at),
+                                          )
+                                        : ''
+                                }}
+                                <template v-if="revision.user">
+                                    · {{ revision.user }}</template
+                                >
+                            </div>
+                        </div>
+                        <Button
+                            type="button"
+                            icon="pi pi-history"
+                            size="small"
+                            text
+                            rounded
+                            aria-label="Restore this version"
+                            @click="restore(revision)"
+                        />
+                    </li>
+                </ul>
+            </section>
+        </div>
+    </form>
+</template>

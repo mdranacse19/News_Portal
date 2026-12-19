@@ -73,42 +73,42 @@
 
 ### 2.1 Schema & models
 
-- [ ] **P2.1** Migrations: `categories` (nested `parent_id`, locale slugs, sort, status)
-- [ ] **P2.2** Migrations: `articles` + `article_translations` (workflow statuses, flags, SEO)
-- [ ] **P2.3** Migrations: `tags` + translations + `article_tag`
-- [ ] **P2.4** Migrations: `authors` (bio, photo, social)
-- [ ] **P2.5** Migrations: `media_files`
-- [ ] **P2.6** Migrations: `galleries` + `gallery_items`
-- [ ] **P2.7** Migrations: `banners` / `advertisements` (placements, schedule)
-- [ ] **P2.8** Migrations: `homepage_sections`
-- [ ] **P2.9** Migrations: `contact_messages`, `settings`, `seo_defaults`
-- [ ] **P2.10** Spatie activity log for content changes
-- [ ] **P2.11** Indexes: unique `(locale, slug)`; `(status, publish_at)`; FULLTEXT search fields
+- [x] **P2.1** Migrations: `categories` (nested `parent_id`, locale slugs, sort, status)
+- [x] **P2.2** Migrations: `articles` + `article_translations` (workflow statuses, flags, SEO)
+- [x] **P2.3** Migrations: `tags` + translations + `article_tag`
+- [x] **P2.4** Migrations: `authors` (bio, photo, social)
+- [x] **P2.5** Migrations: `media_files`
+- [x] **P2.6** Migrations: `galleries` + `gallery_items`
+- [x] **P2.7** Migrations: `banners` / `advertisements` (placements, schedule)
+- [x] **P2.8** Migrations: `homepage_sections`
+- [x] **P2.9** Migrations: `contact_messages`, `settings`, `seo_defaults`
+- [x] **P2.10** Spatie activity log for content changes
+- [x] **P2.11** Indexes: unique `(locale, slug)`; `(status, publish_at)`; FULLTEXT search fields
 
 ### 2.2 Editorial workflow
 
-- [ ] **P2.12** Status flow: `draft → review → scheduled → published → archived`
-- [ ] **P2.13** Soft deletes on articles/categories
-- [ ] **P2.14** Preview token for unpublished articles
-- [ ] **P2.15** Bulk actions: publish, unpublish, feature, assign category
-- [ ] **P2.16** (Optional v1.1) `article_revisions` history
+- [x] **P2.12** Status flow: `draft → review → scheduled → published → archived`
+- [x] **P2.13** Soft deletes on articles/categories
+- [x] **P2.14** Preview token for unpublished articles
+- [x] **P2.15** Bulk actions: publish, unpublish, feature, assign category
+- [x] **P2.16** (Optional v1.1) `article_revisions` history
 
 ### 2.3 Media pipeline
 
-- [ ] **P2.17** Admin upload (Intervention Image)
-- [ ] **P2.18** Image variants: thumb, card, hero, og
-- [ ] **P2.19** Disk strategy: private → public/CDN URL; size/mime limits
-- [ ] **P2.20** Video: upload or external YouTube/Facebook URL
+- [x] **P2.17** Admin upload (Intervention Image)
+- [x] **P2.18** Image variants: thumb, card, hero, og
+- [x] **P2.19** Disk strategy: private → public/CDN URL; size/mime limits
+- [x] **P2.20** Video: upload or external YouTube/Facebook URL
 
 ### 2.4 Admin CRUD
 
-- [ ] **P2.21** Categories CRUD (tree, bn/en fields)
-- [ ] **P2.22** Tags CRUD
-- [ ] **P2.23** Authors CRUD
-- [ ] **P2.24** Media library UI
-- [ ] **P2.25** Articles CRUD (rich editor, locale tabs, SEO panel, featured/breaking flags)
-- [ ] **P2.26** Policies wired for article/category/media permissions
-- [ ] **P2.27** Stub public API read endpoints (minimal) for smoke tests
+- [x] **P2.21** Categories CRUD (tree, bn/en fields)
+- [x] **P2.22** Tags CRUD
+- [x] **P2.23** Authors CRUD
+- [x] **P2.24** Media library UI
+- [x] **P2.25** Articles CRUD (rich editor, locale tabs, SEO panel, featured/breaking flags)
+- [x] **P2.26** Policies wired for article/category/media permissions
+- [x] **P2.27** Stub public API read endpoints (minimal) for smoke tests
 
 **Exit criteria:** Editors can create/publish a bilingual article with media in admin.
 
@@ -243,15 +243,15 @@
 
 Mirror as nav groups when wiring the dashboard:
 
-- [ ] Dashboard (KPIs)
+- [x] Dashboard (KPIs)
 - [ ] Content — Articles, Categories, Tags, Authors, Breaking
 - [ ] Media — Library, Photo galleries, Video galleries
 - [ ] Homepage — Sections, Featured slots
 - [ ] Monetization — Banners, Ads, AdSense
 - [ ] Engagement — Contact messages
-- [ ] Users — Users, Roles
+- [x] Users — Users, Roles
 - [ ] Settings — Site, SEO, Analytics, Social, Integrations
-- [ ] Developer Console — Developer only
+- [x] Developer Console — Developer only
 
 ---
 
