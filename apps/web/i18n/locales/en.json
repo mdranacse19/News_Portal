@@ -113,6 +113,25 @@
     "time": {
         "justNow": "Just now"
     },
+    "ads": {
+        "label": "Advertisement"
+    },
+    "consent": {
+        "title": "Cookies",
+        "message": "We use cookies for audience measurement and advertising. You can accept or decline; the news is free to read either way.",
+        "accept": "Accept",
+        "decline": "Decline"
+    },
+    "social": {
+        "facebook": "Facebook",
+        "x": "X (Twitter)",
+        "youtube": "YouTube",
+        "instagram": "Instagram",
+        "linkedin": "LinkedIn",
+        "facebookPage": "Our Facebook page",
+        "showFacebook": "Load Facebook page",
+        "consentNeeded": "Shown after you accept cookies."
+    },
     "footer": {
         "rights": "All rights reserved",
         "about": "About us",

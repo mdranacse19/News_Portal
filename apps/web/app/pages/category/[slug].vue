@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { CategoryResponse } from '~/types/api';
 
+definePageMeta({ pageType: 'category' });
+
 const route = useRoute();
 const slug = computed(() => String(route.params.slug));
 const page = computed(() => Number(route.query.page) || 1);
@@ -48,6 +50,8 @@ const firstPage = computed(() => page.value === 1);
                 </NuxtLink>
             </nav>
         </header>
+
+        <NewsAdSlot placement="category_top" />
 
         <NewsEmptyState v-if="!articles.length" :message="t('category.empty')" />
 

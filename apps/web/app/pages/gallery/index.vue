@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { GalleriesResponse } from '~/types/api';
 
+definePageMeta({ pageType: 'gallery' });
+
 const route = useRoute();
 const { t } = useI18n();
 

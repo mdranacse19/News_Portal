@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { TagResponse } from '~/types/api';
 
+definePageMeta({ pageType: 'category' });
+
 const route = useRoute();
 const slug = computed(() => String(route.params.slug));
 const page = computed(() => Number(route.query.page) || 1);
@@ -23,6 +25,7 @@ setAlternates(() => data.value?.data.alternates);
                 {{ $t('tag.title', { name: data.data.name }) }}
             </h1>
         </header>
+        <NewsAdSlot placement="category_top" />
         <NewsArticleList :articles="data.articles.data" :pagination="data.articles.pagination" :empty="$t('tag.empty')" />
     </div>
 </template>

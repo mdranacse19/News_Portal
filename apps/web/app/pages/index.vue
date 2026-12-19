@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { HomeResponse } from '~/types/api';
 
+definePageMeta({ pageType: 'home' });
+
 const { data, error } = await useApiData<HomeResponse>(
     () => 'home',
     () => '/home',
@@ -56,6 +58,8 @@ const stories = computed(() => {
                     </div>
                 </section>
 
+                <NewsAdSlot placement="home_top" />
+
                 <div class="grid gap-10 py-8 lg:grid-cols-3">
                     <section v-if="stories.latest.length" aria-labelledby="latest" class="lg:col-span-2">
                         <NewsSectionHeader id="latest" :title="t('home.latest')" />
@@ -63,14 +67,21 @@ const stories = computed(() => {
                             <NewsArticleCard v-for="article in stories.latest" :key="article.id" :article="article" />
                         </div>
                     </section>
-                    <aside class="lg:sticky lg:top-16 lg:col-start-3 lg:self-start">
+                    <aside class="lg:col-start-3">
+                        <NewsAdSlot placement="sidebar_top" />
                         <NewsMostRead :articles="home?.popular ?? []" />
+                        <NewsFacebookPage />
+                        <NewsAdSlot placement="sidebar_bottom" />
                     </aside>
                 </div>
+
+                <NewsAdSlot placement="home_middle" />
 
                 <div class="divide-y divide-rule">
                     <NewsHomeSection v-for="section in home?.sections ?? []" :key="section.id" :section="section" />
                 </div>
+
+                <NewsAdSlot placement="home_bottom" />
             </template>
         </div>
     </div>

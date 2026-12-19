@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Requests\Api\ContactRequest;
 use App\Models\ContactMessage;
+use App\Notifications\ContactMessageReceived;
+use App\Support\SiteSettings;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 
 class ContactController extends ApiController
@@ -20,7 +23,7 @@ class ContactController extends ApiController
 
         // Bots get the same answer, so the honeypot is not revealed.
         if (! $request->isSpam()) {
-            ContactMessage::query()->create([
+            $contact = ContactMessage::query()->create([
                 'name' => strip_tags((string) $request->string('name')->trim()),
                 'email' => (string) $request->string('email')->trim(),
                 'phone' => $request->filled('phone') ? (string) $request->string('phone')->trim() : null,
@@ -31,6 +34,12 @@ class ContactController extends ApiController
                 'ip' => $request->ip(),
                 'user_agent' => Str::limit((string) $request->userAgent(), 250, ''),
             ]);
+
+            $inbox = SiteSettings::group('general')['notify_email'];
+
+            if (filled($inbox)) {
+                Notification::route('mail', $inbox)->notify(new ContactMessageReceived($contact));
+            }
         }
 
         return $this->json(['message' => self::SENT[$locale] ?? self::SENT['en'], 'meta' => ['locale' => $locale]], 201);

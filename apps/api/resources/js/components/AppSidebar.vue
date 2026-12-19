@@ -3,10 +3,16 @@ import { Link, usePage } from '@inertiajs/vue3';
 import {
     ExternalLink,
     FolderTree,
+    GalleryHorizontalEnd,
     Images,
+    Inbox,
     LayoutGrid,
+    LayoutTemplate,
+    Megaphone,
     Newspaper,
+    PanelTop,
     PenLine,
+    Settings,
     ShieldCheck,
     Tags,
     Terminal,
@@ -28,12 +34,18 @@ import {
 } from '@/components/ui/sidebar';
 import { hasPermission, isDeveloper } from '@/lib/authorization';
 import { dashboard } from '@/routes';
+import { index as advertisementsIndex } from '@/routes/advertisements';
 import { index as articlesIndex } from '@/routes/articles';
 import { index as authorsIndex } from '@/routes/authors';
+import { index as bannersIndex } from '@/routes/banners';
 import { index as categoriesIndex } from '@/routes/categories';
+import { index as contactMessagesIndex } from '@/routes/contact-messages';
 import { index as developerConsole } from '@/routes/developer';
+import { index as galleriesIndex } from '@/routes/galleries';
+import { index as homepageIndex } from '@/routes/homepage';
 import { index as mediaIndex } from '@/routes/media';
 import { index as rolesIndex } from '@/routes/roles';
+import { index as siteSettingsIndex } from '@/routes/site-settings';
 import { index as tagsIndex } from '@/routes/tags';
 import { index as usersIndex } from '@/routes/users';
 import type { NavGroup, NavItem } from '@/types';
@@ -69,6 +81,12 @@ const groups: NavGroup[] = [
                 icon: PenLine,
                 permission: 'author_access',
             },
+            {
+                title: 'Homepage',
+                href: homepageIndex(),
+                icon: LayoutTemplate,
+                permission: 'homepage_section_access',
+            },
         ],
     },
     {
@@ -80,11 +98,56 @@ const groups: NavGroup[] = [
                 icon: Images,
                 permission: 'media_access',
             },
+            {
+                title: 'Galleries',
+                href: galleriesIndex(),
+                icon: GalleryHorizontalEnd,
+                permission: ['gallery_photo_access', 'gallery_video_access'],
+            },
+        ],
+    },
+    {
+        label: 'Monetization',
+        items: [
+            {
+                title: 'Advertisements',
+                href: advertisementsIndex(),
+                icon: Megaphone,
+                permission: 'advertisement_access',
+            },
+            {
+                title: 'Banners',
+                href: bannersIndex(),
+                icon: PanelTop,
+                permission: 'banner_access',
+            },
+        ],
+    },
+    {
+        label: 'Engagement',
+        items: [
+            {
+                title: 'Contact Messages',
+                href: contactMessagesIndex(),
+                icon: Inbox,
+                permission: 'contact_message_access',
+            },
         ],
     },
     {
         label: 'Administration',
         items: [
+            {
+                title: 'Site Settings',
+                href: siteSettingsIndex(),
+                icon: Settings,
+                permission: [
+                    'setting_access',
+                    'analytics_access',
+                    'adsense_access',
+                    'seo_access',
+                ],
+            },
             {
                 title: 'Users',
                 href: usersIndex(),

@@ -3,6 +3,13 @@ const localePath = useLocalePath();
 const { menu } = useCategories();
 const format = useFormat();
 const now = useNow();
+const site = useSite();
+
+const hasSocial = computed(() => {
+    const social = site.value?.social;
+
+    return !!social && !!(social.facebook || social.x || social.youtube || social.instagram || social.linkedin);
+});
 
 const year = computed(() => format.number(new Date(now.value).getFullYear(), { useGrouping: false }));
 </script>
@@ -18,6 +25,18 @@ const year = computed(() => format.number(new Date(now.value).getFullYear(), { u
                     <span class="headline text-2xl">{{ $t('site.name') }}</span>
                 </NuxtLink>
                 <p class="mt-3 max-w-xs text-sm">{{ $t('site.tagline') }}</p>
+                <div v-if="site?.contact.email || site?.contact.phone" class="mt-4 space-y-1 text-sm">
+                    <a v-if="site.contact.email" :href="`mailto:${site.contact.email}`" class="block hover:text-white">
+                        {{ site.contact.email }}
+                    </a>
+                    <a v-if="site.contact.phone" :href="`tel:${site.contact.phone.replace(/\s+/g, '')}`" class="block hover:text-white">
+                        {{ site.contact.phone }}
+                    </a>
+                </div>
+                <div v-if="hasSocial" class="mt-6">
+                    <h2 class="mb-3 text-sm font-semibold tracking-wide text-white uppercase">{{ $t('footer.follow') }}</h2>
+                    <SocialLinks />
+                </div>
                 <LocaleSwitcher tone="dark" class="mt-6" />
             </div>
 

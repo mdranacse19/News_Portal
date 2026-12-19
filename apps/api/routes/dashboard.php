@@ -3,6 +3,8 @@
 use App\Http\Controllers\Dashboard\Content\ArticleController;
 use App\Http\Controllers\Dashboard\Content\AuthorController;
 use App\Http\Controllers\Dashboard\Content\CategoryController;
+use App\Http\Controllers\Dashboard\Content\GalleryController;
+use App\Http\Controllers\Dashboard\Content\HomepageSectionController;
 use App\Http\Controllers\Dashboard\Content\MediaController;
 use App\Http\Controllers\Dashboard\Content\TagController;
 use App\Http\Controllers\Dashboard\DashboardController;
@@ -10,6 +12,10 @@ use App\Http\Controllers\Dashboard\Developer\DeveloperConsoleController;
 use App\Http\Controllers\Dashboard\Developer\DeveloperDatabaseController;
 use App\Http\Controllers\Dashboard\Developer\DeveloperLogController;
 use App\Http\Controllers\Dashboard\Developer\ImpersonationController;
+use App\Http\Controllers\Dashboard\Engagement\ContactMessageController;
+use App\Http\Controllers\Dashboard\Monetization\AdvertisementController;
+use App\Http\Controllers\Dashboard\Monetization\BannerController;
+use App\Http\Controllers\Dashboard\Settings\SiteSettingsController;
 use App\Http\Controllers\Dashboard\User\RoleController;
 use App\Http\Controllers\Dashboard\User\UserController;
 use Illuminate\Support\Facades\Route;
@@ -87,6 +93,37 @@ Route::prefix('dashboard')->middleware(['auth', 'verified', 'active'])->group(fu
         Route::get('media/browse', [MediaController::class, 'browse'])->name('media.browse');
         Route::resource('media', MediaController::class)->only(['index', 'store', 'update', 'destroy']);
     });
+
+    Route::resource('galleries', GalleryController::class)->except(['show']);
+
+    Route::middleware('can:homepage_section_access')->group(function () {
+        Route::get('homepage', [HomepageSectionController::class, 'index'])->name('homepage.index');
+        Route::post('homepage/sections', [HomepageSectionController::class, 'store'])->name('homepage.sections.store');
+        Route::post('homepage/sections/reorder', [HomepageSectionController::class, 'reorder'])->name('homepage.sections.reorder');
+        Route::put('homepage/sections/{section}', [HomepageSectionController::class, 'update'])->name('homepage.sections.update');
+        Route::delete('homepage/sections/{section}', [HomepageSectionController::class, 'destroy'])->name('homepage.sections.destroy');
+    });
+
+    // Monetization
+    Route::middleware('can:banner_access')->group(function () {
+        Route::resource('banners', BannerController::class)->except(['show']);
+    });
+
+    Route::middleware('can:advertisement_access')->group(function () {
+        Route::resource('advertisements', AdvertisementController::class)->except(['show']);
+    });
+
+    // Engagement
+    Route::middleware('can:contact_message_access')->group(function () {
+        Route::resource('contact-messages', ContactMessageController::class)
+            ->only(['index', 'show', 'update', 'destroy'])
+            ->parameters(['contact-messages' => 'contactMessage']);
+    });
+
+    Route::get('site-settings', [SiteSettingsController::class, 'index'])->name('site-settings.index');
+    Route::put('site-settings/{group}', [SiteSettingsController::class, 'update'])
+        ->whereIn('group', ['general', 'social', 'analytics', 'adsense', 'seo'])
+        ->name('site-settings.update');
 
     Route::middleware('can:role_access')->group(function () {
         Route::resource('roles', RoleController::class)->except(['show']);

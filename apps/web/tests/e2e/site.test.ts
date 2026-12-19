@@ -158,4 +158,57 @@ describe('public site (SSR against the API)', async () => {
 
         expect(missing.status).toBe(404);
     });
+
+    it('asks for consent before loading Google scripts or the Facebook widget', async () => {
+        const html = await $fetch<string>('/bn');
+
+        expect(html).toContain('data-test="consent-banner"');
+        expect(html).not.toContain('googletagmanager.com/gtag/js');
+        expect(html).not.toContain('adsbygoogle.js');
+        expect(html).not.toContain('facebook.com/plugins/page.php');
+        expect(html).toContain('data-test="facebook-page"');
+    });
+
+    it('loads GA4, AdSense and the Facebook widget once the reader consents', async () => {
+        const html = await $fetch<string>('/bn', { headers: { cookie: 'np_consent=granted' } });
+
+        expect(html).not.toContain('data-test="consent-banner"');
+        expect(html).toContain('src="https://www.googletagmanager.com/gtag/js?id=G-TEST1234"');
+        expect(html).toContain('adsbygoogle.js?client=ca-pub-1234567890123456');
+        expect(html).toContain('facebook.com/plugins/page.php?href=https%3A%2F%2Fwww.facebook.com%2Fnewsportal');
+    });
+
+    it('limits AdSense to the page types chosen in settings', async () => {
+        const gallery = await $fetch<string>('/bn/gallery', { headers: { cookie: 'np_consent=granted' } });
+
+        expect(gallery).toContain('googletagmanager.com/gtag/js');
+        expect(gallery).not.toContain('adsbygoogle.js');
+    });
+
+    it('a declined consent hides the banner and keeps third parties off', async () => {
+        const html = await $fetch<string>('/bn', { headers: { cookie: 'np_consent=denied' } });
+
+        expect(html).not.toContain('data-test="consent-banner"');
+        expect(html).not.toContain('googletagmanager.com');
+    });
+
+    it('renders ad placements and footer social links from site settings', async () => {
+        const home = await $fetch<string>('/bn');
+
+        for (const placement of ['header', 'home_top', 'sidebar_top', 'home_middle', 'home_bottom', 'footer']) {
+            expect(home).toContain(`data-placement="${placement}"`);
+        }
+
+        expect(home).toContain('href="https://www.youtube.com/@newsportal"');
+        expect(home).toContain('href="mailto:news@news.test"');
+
+        const article = await $fetch<string>(`/bn/article/${encodeURIComponent(BN_SLUG)}`);
+
+        expect(article).toContain('data-placement="article_top"');
+        expect(article).toContain('data-placement="article_bottom"');
+
+        const preview = await $fetch<string>('/bn/preview/secret-token');
+
+        expect(preview).not.toContain('data-placement="article_top"');
+    });
 });

@@ -41,7 +41,7 @@ class SeoBuilder
         $pageTitle = filled($page['title'] ?? null) ? trim((string) $page['title']) : null;
         $title = $pageTitle === null
             ? ($defaults?->default_title ?: $siteName)
-            : $pageTitle.($defaults->title_separator ?? ' | ').$siteName;
+            : $pageTitle.' '.trim($defaults?->title_separator ?: '|').' '.$siteName;
         $description = $this->description($page['description'] ?? null) ?? $defaults?->default_description;
         $query = isset($page['query']) && $page['query'] !== [] ? '?'.http_build_query($page['query']) : '';
         $canonical = PublicUrl::absolute($page['path']).$query;

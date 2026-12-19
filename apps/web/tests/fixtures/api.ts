@@ -11,6 +11,8 @@ import type {
     ImagePayload,
     SearchResponse,
     Seo,
+    SiteResponse,
+    SiteSettings,
 } from '../../app/types/api';
 
 export const SITE = 'https://news.test';
@@ -136,6 +138,27 @@ const categoryPage: CategoryResponse = {
     },
 };
 
+export const site: SiteSettings = {
+    contact: { email: 'news@news.test', phone: '+880 2 5555 0000' },
+    social: {
+        facebook: 'https://www.facebook.com/newsportal',
+        x: null,
+        youtube: 'https://www.youtube.com/@newsportal',
+        instagram: null,
+        linkedin: null,
+        facebook_page_embed: true,
+    },
+    analytics: { ga4_id: 'G-TEST1234', gtm_id: null },
+    consent: { required: true },
+    adsense: {
+        enabled: true,
+        publisher_id: 'ca-pub-1234567890123456',
+        auto_ads: true,
+        page_types: ['home', 'article'],
+        slots: {},
+    },
+};
+
 function routes(path: string, query: URLSearchParams): unknown {
     const locale = query.get('locale') ?? 'bn';
 
@@ -167,6 +190,8 @@ function routes(path: string, query: URLSearchParams): unknown {
             } satisfies SearchResponse;
         case '/galleries':
             return { data: [], meta: { locale, type: null, pagination: { ...pagination, total: 0 } } } satisfies GalleriesResponse;
+        case '/site':
+            return { data: site } satisfies SiteResponse;
         case '/sitemap':
             return { data: { article_files: 1 } };
         case '/sitemap/pages':

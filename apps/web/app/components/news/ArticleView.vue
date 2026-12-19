@@ -14,6 +14,14 @@ const props = defineProps<{
 
 const format = useFormat();
 
+// No ads in editor previews; the in-article slot goes after the third paragraph.
+const ads = computed(() => !props.preview);
+const body = computed(() => {
+    const html = props.article.body ?? '';
+
+    return ads.value ? splitAfterParagraph(html, 3) : { before: html, after: '' };
+});
+
 const updated = computed(() => {
     const { published_at: published, updated_at: modified } = props.article;
 
@@ -122,8 +130,16 @@ onBeforeUnmount(() => observer?.disconnect());
                 </figcaption>
             </figure>
 
-            <!-- eslint-disable-next-line vue/no-v-html -- body is purified by the API on save -->
-            <div class="prose-news mx-auto mt-8 max-w-3xl" data-test="article-body" v-html="article.body" />
+            <div class="mx-auto mt-8 max-w-3xl" data-test="article-body">
+                <NewsAdSlot v-if="ads" placement="article_top" />
+                <!-- eslint-disable-next-line vue/no-v-html -- body is purified by the API on save -->
+                <div class="prose-news" v-html="body.before" />
+                <template v-if="body.after">
+                    <NewsAdSlot placement="article_inline" />
+                    <!-- eslint-disable-next-line vue/no-v-html -- body is purified by the API on save -->
+                    <div class="prose-news" v-html="body.after" />
+                </template>
+            </div>
 
             <footer class="mx-auto mt-10 max-w-3xl space-y-6">
                 <div v-if="article.tags.length" class="flex flex-wrap items-center gap-2">
@@ -138,6 +154,7 @@ onBeforeUnmount(() => observer?.disconnect());
                     </NuxtLink>
                 </div>
                 <NewsShareBar :url="seo.canonical" :title="article.title" />
+                <NewsAdSlot v-if="ads" placement="article_bottom" />
             </footer>
 
             <section v-if="related.length" aria-labelledby="related" class="mt-14">

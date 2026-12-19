@@ -11,9 +11,13 @@ const { t } = useI18n();
             {{ t('site.skipToContent') }}
         </a>
         <SiteHeader />
+        <NewsAdSlot placement="header" class="container-news" />
         <main id="main" class="flex-1">
             <slot />
         </main>
+        <NewsAdSlot placement="footer" class="container-news" />
         <SiteFooter />
+        <ConsentBanner />
+        <SiteIntegrations />
     </div>
 </template>

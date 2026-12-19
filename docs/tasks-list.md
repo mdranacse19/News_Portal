@@ -176,15 +176,15 @@
 
 **Goal:** Monetization + galleries + analytics/social live.
 
-- [ ] **P5.1** Banner slots admin CRUD (schedule, priority) + public render by placement
-- [ ] **P5.2** Custom ads (image/HTML/script) + lazy load + consent-aware hooks
-- [ ] **P5.3** AdSense settings (publisher + slot IDs) + Nuxt injection per page type
-- [ ] **P5.4** Photo gallery admin (album + ordered images) + public grid/lightbox
-- [ ] **P5.5** Video gallery admin (YouTube/FB/upload) + public embed player
-- [ ] **P5.6** Social embeds settings (Facebook page, YouTube channel) + footer/sidebar blocks
-- [ ] **P5.7** Google Analytics / GTM measurement ID in settings + Nuxt plugin
-- [ ] **P5.8** Contact inbox in admin + email notification
-- [ ] **P5.9** Homepage sections admin (breaking, featured grid, category rows)
+- [x] **P5.1** Banner slots admin CRUD (schedule, priority) + public render by placement
+- [x] **P5.2** Custom ads (image/HTML/script) + lazy load + consent-aware hooks
+- [x] **P5.3** AdSense settings (publisher + slot IDs) + Nuxt injection per page type
+- [x] **P5.4** Photo gallery admin (album + ordered images) + public grid/lightbox
+- [x] **P5.5** Video gallery admin (YouTube/FB/upload) + public embed player
+- [x] **P5.6** Social embeds settings (Facebook page, YouTube channel) + footer/sidebar blocks
+- [x] **P5.7** Google Analytics / GTM measurement ID in settings + Nuxt plugin
+- [x] **P5.8** Contact inbox in admin + email notification
+- [x] **P5.9** Homepage sections admin (breaking, featured grid, category rows)
 
 **Exit criteria:** Ads render by placement; galleries public; GA fires; contact inbox works.
 

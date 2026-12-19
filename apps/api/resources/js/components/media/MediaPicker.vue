@@ -19,8 +19,10 @@ const props = withDefaults(
     defineProps<{
         type?: MediaItem['type'] | null;
         title?: string;
+        /** Keep the dialog open so several files can be picked in a row. */
+        stayOpen?: boolean;
     }>(),
-    { type: 'image', title: 'Choose media' },
+    { type: 'image', title: 'Choose media', stayOpen: false },
 );
 
 const visible = defineModel<boolean>('visible', { default: false });
@@ -36,6 +38,7 @@ const error = ref<string | null>(null);
 const search = ref('');
 const debounced = refDebounced(search, 300);
 const fileInput = ref<HTMLInputElement | null>(null);
+const picked = ref(new Set<number>());
 
 const accept: Record<MediaItem['type'], string> = {
     image: 'image/jpeg,image/png,image/webp,image/gif',
@@ -97,7 +100,12 @@ async function upload(event: Event): Promise<void> {
 
 function choose(media: MediaItem): void {
     emit('select', media);
-    visible.value = false;
+
+    if (props.stayOpen) {
+        picked.value.add(media.id);
+    } else {
+        visible.value = false;
+    }
 }
 
 function onPage(event: PageState): void {
@@ -112,6 +120,7 @@ watch(debounced, () => {
 
 watch(visible, (open) => {
     if (open) {
+        picked.value = new Set();
         load();
     }
 });
@@ -174,7 +183,13 @@ watch(visible, (open) => {
             class="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6"
             :class="{ 'opacity-60': loading }"
         >
-            <li v-for="media in items" :key="media.id">
+            <li v-for="media in items" :key="media.id" class="relative">
+                <span
+                    v-if="picked.has(media.id)"
+                    class="absolute top-1 right-1 z-10 flex size-5 items-center justify-center rounded-full bg-[#b80000] text-white"
+                    aria-label="Added"
+                    ><i class="pi pi-check text-[10px]"
+                /></span>
                 <button
                     type="button"
                     class="group block w-full overflow-hidden rounded-lg border border-border text-left focus:ring-2 focus:ring-[#b80000] focus:outline-none"
@@ -216,5 +231,12 @@ watch(visible, (open) => {
             :first="(page - 1) * perPage"
             @page="onPage"
         />
+
+        <template v-if="stayOpen" #footer>
+            <span class="mr-auto text-sm text-muted-foreground"
+                >{{ picked.size }} added</span
+            >
+            <Button label="Done" size="small" @click="visible = false" />
+        </template>
     </Dialog>
 </template>

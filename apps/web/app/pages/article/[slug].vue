@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { ArticleResponse } from '~/types/api';
 
+definePageMeta({ pageType: 'article' });
+
 const route = useRoute();
 const slug = computed(() => String(route.params.slug));
 

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { GalleryResponse } from '~/types/api';
 
+definePageMeta({ pageType: 'gallery' });
+
 const route = useRoute();
 const slug = computed(() => String(route.params.slug));
 

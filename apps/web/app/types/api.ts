@@ -178,6 +178,50 @@ export interface Banner {
     open_in_new_tab: boolean;
 }
 
+export interface Advertisement {
+    id: number;
+    placement: string;
+    type: 'image' | 'html' | 'adsense';
+    name: string;
+    device: 'all' | 'desktop' | 'mobile';
+    image: ImagePayload | null;
+    link_url: string | null;
+    html: string | null;
+    adsense_slot: string | null;
+}
+
+export interface AdsResponse {
+    data: { placement: string; banners: Banner[]; ads: Advertisement[] };
+    meta: { locale: string; device: string | null };
+}
+
+export type PageType = 'home' | 'article' | 'category' | 'gallery' | 'other';
+
+export interface SiteSettings {
+    contact: { email: string | null; phone: string | null };
+    social: {
+        facebook: string | null;
+        x: string | null;
+        youtube: string | null;
+        instagram: string | null;
+        linkedin: string | null;
+        facebook_page_embed: boolean;
+    };
+    analytics: { ga4_id: string | null; gtm_id: string | null };
+    consent: { required: boolean };
+    adsense: {
+        enabled: boolean;
+        publisher_id: string | null;
+        auto_ads: boolean;
+        page_types: PageType[];
+        slots: Record<string, string>;
+    };
+}
+
+export interface SiteResponse {
+    data: SiteSettings;
+}
+
 export interface HomeSection {
     id: number;
     type: string;
