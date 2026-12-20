@@ -50,6 +50,7 @@ class AdvertisementController extends Controller
                 'ctr' => $ad->impressions > 0 ? round($ad->clicks / $ad->impressions * 100, 2) : null,
                 'starts_at' => $ad->starts_at?->toIso8601String(),
                 'ends_at' => $ad->ends_at?->toIso8601String(),
+                'is_active' => $ad->is_active,
                 'status' => AdSchedule::status($ad->is_active, $ad->starts_at, $ad->ends_at),
             ]);
 
@@ -119,6 +120,19 @@ class AdvertisementController extends Controller
         return to_route('advertisements.index');
     }
 
+    public function toggle(Advertisement $advertisement): RedirectResponse
+    {
+        Gate::authorize('update', $advertisement);
+
+        $advertisement->update(['is_active' => ! $advertisement->is_active]);
+
+        $this->toast($advertisement->is_active
+            ? "Ad \"{$advertisement->name}\" is switched on."
+            : "Ad \"{$advertisement->name}\" is switched off.");
+
+        return back();
+    }
+
     public function destroy(Advertisement $advertisement): RedirectResponse
     {
         Gate::authorize('delete', $advertisement);
@@ -139,7 +153,7 @@ class AdvertisementController extends Controller
             'placements' => AdPlacement::options(),
             'types' => [
                 ['value' => 'image', 'label' => 'Image + link'],
-                ['value' => 'html', 'label' => 'HTML / script'],
+                ['value' => 'html', 'label' => 'Ad code from an ad network'],
                 ['value' => 'adsense', 'label' => 'Google AdSense unit'],
             ],
             'devices' => [

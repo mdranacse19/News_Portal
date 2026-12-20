@@ -70,6 +70,7 @@ export function useStaticSeo(options: {
     const { locale, locales, t } = useI18n();
     const switchLocalePath = useSwitchLocalePath();
     const localePath = useLocalePath();
+    const name = useSiteName();
     const siteUrl = useRuntimeConfig().public.siteUrl;
 
     const absolute = (path: string) => siteUrl.replace(/\/$/, '') + path;
@@ -80,7 +81,7 @@ export function useStaticSeo(options: {
             href: absolute(switchLocalePath(item.code) || localePath('/', item.code)),
         }));
         const current = locales.value.find((item) => item.code === locale.value);
-        const siteName = t('site.name');
+        const siteName = name.value;
         const title = `${toValue(options.title)} | ${siteName}`;
         const description = toValue(options.description) ?? t('site.tagline');
 

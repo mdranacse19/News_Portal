@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { newsroomTimeZone } from '@/lib/datetime';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import Button from 'primevue/button';
 import Column from 'primevue/column';
@@ -15,8 +16,10 @@ import Heading from '@/components/Heading.vue';
 import { useTableQuery } from '@/composables/useTableQuery';
 import { dashboard } from '@/routes';
 import { bulk, create, destroy, edit, index, restore } from '@/routes/articles';
+import { clear as clearPublicCache } from '@/routes/public-cache';
 import type { ArticleStatus, Option, StatusOption } from '@/types/content';
 import type { Paginated } from '@/types/pagination';
+import EmptyState from '@/components/content/EmptyState.vue';
 
 defineOptions({
     layout: {
@@ -37,6 +40,7 @@ type ArticleRow = {
     thumb_url: string | null;
     is_featured: boolean;
     is_breaking: boolean;
+    has_pending: boolean;
     publish_at: string | null;
     published_at: string | null;
     updated_at: string | null;
@@ -50,7 +54,7 @@ type Filters = {
     status: ArticleStatus | null;
     category: number | null;
     author: number | null;
-    flag: 'featured' | 'breaking' | null;
+    flag: 'featured' | 'breaking' | 'pending' | null;
     mine: boolean;
     trashed: boolean;
 };
@@ -80,6 +84,7 @@ const selected = ref<ArticleRow[]>([]);
 const bulkCategory = ref<number | null>(null);
 
 const dateFormat = new Intl.DateTimeFormat(undefined, {
+    timeZone: newsroomTimeZone(),
     dateStyle: 'medium',
     timeStyle: 'short',
 });
@@ -89,6 +94,7 @@ const statusMap = computed(() =>
 const flags = [
     { label: 'Featured', value: 'featured' },
     { label: 'Breaking', value: 'breaking' },
+    { label: 'Changes waiting for approval', value: 'pending' },
 ];
 
 const bulkActions = computed(() => {
@@ -162,26 +168,72 @@ function runBulk(action: string, extra: Record<string, unknown> = {}): void {
             },
         );
 
-    if (action !== 'delete') {
+    const count = ids.length === 1 ? '1 story' : `${ids.length} stories`;
+    const category =
+        action === 'category'
+            ? props.categories.find((c) => c.value === extra.category_id)?.label
+            : undefined;
+    const prompts: Record<
+        string,
+        { header: string; message: string; label: string; danger?: boolean }
+    > = {
+        publish: {
+            header: 'Publish stories',
+            message: `Publish ${count} now? Readers see them on the public site within a few minutes. Stories that can't be published yet are skipped.`,
+            label: 'Publish',
+        },
+        unpublish: {
+            header: 'Unpublish stories',
+            message: `Take ${count} off the public site and move them back to draft?`,
+            label: 'Unpublish',
+            danger: true,
+        },
+        breaking: {
+            header: 'Mark as breaking',
+            message: `Show ${count} in the breaking news ticker on the public site?`,
+            label: 'Mark breaking',
+        },
+        category: {
+            header: 'Move to category',
+            message: `Move ${count} to “${category ?? 'the chosen category'}”? Their section on the public site changes too.`,
+            label: 'Move',
+        },
+        delete: {
+            header: 'Delete stories',
+            message: `Move ${count} to trash? They are removed from the public site straight away; you can restore them from Trash.`,
+            label: 'Delete',
+            danger: true,
+        },
+    };
+    const prompt = prompts[action];
+
+    if (!prompt) {
         send();
 
         return;
     }
 
     confirm.require({
-        header: 'Delete articles',
-        message: `Move ${ids.length} article(s) to trash?`,
-        icon: 'pi pi-exclamation-triangle',
-        acceptProps: { label: 'Delete', severity: 'danger' },
+        header: prompt.header,
+        message: prompt.message,
+        icon: prompt.danger
+            ? 'pi pi-exclamation-triangle'
+            : 'pi pi-exclamation-circle',
+        acceptProps: {
+            label: prompt.label,
+            severity: prompt.danger ? 'danger' : undefined,
+        },
         rejectProps: { label: 'Cancel', severity: 'secondary', text: true },
         accept: send,
+        reject: () => (bulkCategory.value = null),
+        onHide: () => (bulkCategory.value = null),
     });
 }
 
 function remove(row: ArticleRow): void {
     confirm.require({
         header: 'Delete article',
-        message: `Move “${row.title}” to trash?`,
+        message: `Move “${row.title}” to trash? It is removed from the public site straight away; you can restore it from Trash.`,
         icon: 'pi pi-exclamation-triangle',
         acceptProps: { label: 'Delete', severity: 'danger' },
         rejectProps: { label: 'Cancel', severity: 'secondary', text: true },
@@ -190,12 +242,39 @@ function remove(row: ArticleRow): void {
     });
 }
 
+const refreshing = ref(false);
+
+function refreshPublicSite(): void {
+    refreshing.value = true;
+    router.post(
+        clearPublicCache().url,
+        {},
+        {
+            preserveScroll: true,
+            onFinish: () => (refreshing.value = false),
+        },
+    );
+}
+
+// A few minutes of slack: the scheduler publishes once a minute.
+function isOverdue(row: ArticleRow): boolean {
+    return (
+        row.status === 'scheduled' &&
+        !!row.publish_at &&
+        new Date(row.publish_at).getTime() < Date.now() - 3 * 60_000
+    );
+}
+
 function when(row: ArticleRow): string {
     if (row.status === 'scheduled' && row.publish_at) {
-        return `Goes live ${dateFormat.format(new Date(row.publish_at))}`;
+        const due = new Date(row.publish_at);
+
+        return isOverdue(row)
+            ? `Overdue: was due ${dateFormat.format(due)}`
+            : `Goes live ${dateFormat.format(due)}`;
     }
 
-    if (row.published_at) {
+    if (row.published_at && row.status === 'published') {
         return dateFormat.format(new Date(row.published_at));
     }
 
@@ -208,15 +287,34 @@ function when(row: ArticleRow): string {
 <template>
     <Head title="Articles" />
 
-    <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
-        <div class="flex flex-wrap items-start justify-between gap-4">
+    <div class="admin-page">
+        <div class="admin-page__header">
             <Heading
                 title="Articles"
                 description="Every story in the newsroom, newest edits first."
             />
-            <Link v-if="can.create" :href="create()">
-                <Button label="New article" icon="pi pi-plus" size="small" />
-            </Link>
+            <div class="flex flex-wrap items-center gap-2">
+                <Button
+                    v-if="can.publish"
+                    v-tooltip.bottom="
+                        'Make the public site show the latest version now, e.g. after an urgent correction or takedown. Otherwise pages update on their own within a few minutes.'
+                    "
+                    label="Refresh public site"
+                    icon="pi pi-refresh"
+                    size="small"
+                    severity="secondary"
+                    outlined
+                    :loading="refreshing"
+                    @click="refreshPublicSite"
+                />
+                <Link v-if="can.create" :href="create()">
+                    <Button
+                        label="New article"
+                        icon="pi pi-plus"
+                        size="small"
+                    />
+                </Link>
+            </div>
         </div>
 
         <section class="admin-panel">
@@ -302,7 +400,7 @@ function when(row: ArticleRow): string {
                                             setFilter('mine', $event)
                                         "
                                     />
-                                    Mine
+                                    Only my stories
                                 </label>
                                 <label class="flex items-center gap-2 text-sm">
                                     <ToggleSwitch
@@ -311,7 +409,7 @@ function when(row: ArticleRow): string {
                                             setFilter('trashed', $event)
                                         "
                                     />
-                                    Trash
+                                    Show trash
                                 </label>
                             </div>
                             <div
@@ -351,7 +449,13 @@ function when(row: ArticleRow): string {
                             </div>
                         </div>
                     </template>
-                    <template #empty>No articles found.</template>
+                    <template #empty>
+                        <EmptyState
+                            icon="pi-file-edit"
+                            title="No stories match"
+                            text="Try clearing the search or filters, or start a new story."
+                        />
+                    </template>
 
                     <Column
                         selection-mode="multiple"
@@ -383,7 +487,7 @@ function when(row: ArticleRow): string {
                                                 ? edit(data.id).url
                                                 : undefined
                                         "
-                                        class="line-clamp-2 font-medium hover:text-[#b80000]"
+                                        class="line-clamp-2 font-medium hover:text-primary"
                                     >
                                         {{ data.title ?? 'Untitled' }}
                                     </component>
@@ -398,7 +502,7 @@ function when(row: ArticleRow): string {
                                             class="rounded px-1 text-[10px] uppercase"
                                             :class="
                                                 title
-                                                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300'
+                                                    ? 'bg-success-soft text-success'
                                                     : 'bg-muted text-muted-foreground line-through'
                                             "
                                             :title="
@@ -418,6 +522,15 @@ function when(row: ArticleRow): string {
                                             v-if="data.is_featured"
                                             value="Featured"
                                             severity="info"
+                                            class="!px-1.5 !py-0 !text-[10px]"
+                                        />
+                                        <Tag
+                                            v-if="data.has_pending"
+                                            v-tooltip="
+                                                'Someone suggested changes to this story. Open it to review them.'
+                                            "
+                                            value="Changes waiting"
+                                            severity="warn"
                                             class="!px-1.5 !py-0 !text-[10px]"
                                         />
                                     </div>
@@ -441,7 +554,14 @@ function when(row: ArticleRow): string {
                                 "
                                 :severity="statusMap[data.status]?.severity"
                             />
-                            <div class="mt-1 text-xs text-muted-foreground">
+                            <div
+                                class="mt-1 text-xs"
+                                :class="
+                                    isOverdue(data)
+                                        ? 'font-semibold text-destructive'
+                                        : 'text-muted-foreground'
+                                "
+                            >
                                 {{ when(data) }}
                             </div>
                         </template>

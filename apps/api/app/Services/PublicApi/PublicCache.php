@@ -75,6 +75,8 @@ class PublicCache
                 WarmPublicCache::dispatch();
             }
         }
+
+        app(FrontendCache::class)->purgeSoon();
     }
 
     /**

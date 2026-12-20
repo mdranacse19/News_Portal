@@ -15,7 +15,7 @@ const name = usePage().props.name;
         <span class="truncate text-sm font-semibold tracking-tight">{{
             name
         }}</span>
-        <span class="truncate text-[11px] text-sidebar-foreground/60"
+        <span class="truncate text-[11px] text-sidebar-muted"
             >Editorial Console</span
         >
     </div>

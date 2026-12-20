@@ -18,7 +18,7 @@ class TagController extends ApiController
     {
         $locale = $this->locale($request);
         $paging = $this->paging($request);
-        $tag = Tag::query()->whereTranslatedSlug($slug, $locale)->with('translations')->firstOrFail();
+        $tag = Tag::query()->whereCurrentOrOldSlug($slug, $locale)->with('translations')->firstOrFail();
 
         return $this->cached([PublicCache::ARTICLES], 'tag', [$tag->id, $locale, $paging], function () use ($tag, $locale, $paging, $feed): array {
             $reference = TagResource::reference($tag, $locale);

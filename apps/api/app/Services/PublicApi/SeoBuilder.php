@@ -4,6 +4,7 @@ namespace App\Services\PublicApi;
 
 use App\Http\Resources\V1\MediaPayload;
 use App\Models\SeoDefault;
+use App\Support\AppearanceSettings;
 use App\Support\Locales;
 use App\Support\PublicUrl;
 use Illuminate\Support\Str;
@@ -37,7 +38,7 @@ class SeoBuilder
     public function build(string $locale, array $page): array
     {
         $defaults = $this->defaults($locale);
-        $siteName = $defaults?->site_name ?: (string) config('app.name');
+        $siteName = AppearanceSettings::siteName($locale) ?? ($defaults?->site_name ?: (string) config('app.name'));
         $pageTitle = filled($page['title'] ?? null) ? trim((string) $page['title']) : null;
         $title = $pageTitle === null
             ? ($defaults?->default_title ?: $siteName)
@@ -83,7 +84,7 @@ class SeoBuilder
     {
         $links = [];
 
-        foreach (Locales::all() as $locale) {
+        foreach (Locales::public() as $locale) {
             if (isset($alternates[$locale])) {
                 $links[] = ['hreflang' => Locales::language($locale), 'href' => PublicUrl::absolute($alternates[$locale])];
             }

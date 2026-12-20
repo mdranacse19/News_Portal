@@ -166,7 +166,7 @@ onBeforeUnmount(() => clearInterval(timer));
 
             <div v-if="articles.length > 1 || dismissible" class="flex shrink-0 items-center gap-1">
                 <template v-if="articles.length > 1">
-                    <span class="mr-1 hidden text-xs tabular-nums opacity-85 sm:inline">
+                    <span class="me-1 hidden text-xs tabular-nums opacity-85 sm:inline">
                         {{ (index % articles.length) + 1 }} / {{ articles.length }}
                     </span>
                     <button
@@ -175,7 +175,7 @@ onBeforeUnmount(() => clearInterval(timer));
                         :aria-label="$t('home.previousAlert')"
                         @click="prev"
                     >
-                        <AppIcon name="chevronLeft" :size="14" />
+                        <AppIcon name="chevronLeft" class="rtl:-scale-x-100" :size="14" />
                     </button>
                     <button
                         type="button"
@@ -183,7 +183,7 @@ onBeforeUnmount(() => clearInterval(timer));
                         :aria-label="$t('home.nextAlert')"
                         @click="next"
                     >
-                        <AppIcon name="chevronRight" :size="14" />
+                        <AppIcon name="chevronRight" class="rtl:-scale-x-100" :size="14" />
                     </button>
                 </template>
                 <button

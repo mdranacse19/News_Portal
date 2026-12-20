@@ -3,15 +3,11 @@
 namespace App\Services\Media;
 
 use App\Enums\MediaType;
-use App\Jobs\GenerateImageVariants;
 use App\Models\MediaFile;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Intervention\Image\Encoders\JpegEncoder;
-use Intervention\Image\Encoders\PngEncoder;
-use Intervention\Image\Encoders\WebpEncoder;
 use InvalidArgumentException;
 
 class MediaUploader
@@ -19,8 +15,9 @@ class MediaUploader
     public function __construct(private readonly ImageVariantGenerator $images) {}
 
     /**
-     * Store an upload in the media library. Identical files (same hash) are
-     * reused instead of being stored twice.
+     * Store an upload in the media library. Every image upload (JPG, PNG, GIF,
+     * WebP) is converted to stripped WebP along with its WebP variants; identical
+     * uploads (same SHA-256 hash) reuse the existing record.
      *
      * @param  array{alt?: array<string, string|null>, caption?: array<string, string|null>, credit?: string|null}  $meta
      */
@@ -28,35 +25,46 @@ class MediaUploader
     {
         $hash = (string) hash_file('sha256', $file->getRealPath());
 
-        $existing = MediaFile::query()->where('hash', $hash)->first();
+        $existing = MediaFile::withTrashed()->where('hash', $hash)->first();
 
         if ($existing) {
+            if ($existing->trashed()) {
+                $existing->restore();
+            }
+
             return $existing;
         }
 
-        $extension = self::safeExtension($file);
-        $type = MediaType::fromExtension($extension);
+        $inputExtension = self::safeExtension($file);
+        $type = MediaType::fromExtension($inputExtension);
+        $storedExtension = $type === MediaType::IMAGE ? 'webp' : $inputExtension;
         $disk = (string) config('news.media.disk', 'public');
         $visibility = MediaFile::storageVisibility();
-        $path = 'media/'.now()->format('Y/m').'/'.Str::ulid()->toBase32().'.'.$extension;
+        $path = 'media/'.now()->format('Y/m').'/'.Str::ulid()->toBase32().'.'.$storedExtension;
 
-        [$width, $height] = [null, null];
+        [$binary, $width, $height] = [null, null, null];
 
         if ($type === MediaType::IMAGE) {
-            [$binary, $width, $height] = $this->normalizeImage($file, $extension);
+            [$binary, $width, $height] = $this->images->encodeMasterPath($file->getRealPath());
             Storage::disk($disk)->put($path, $binary, $visibility);
+            $mimeType = 'image/webp';
+            $size = strlen($binary);
+            $originalName = self::webpOriginalName($file->getClientOriginalName());
         } else {
             Storage::disk($disk)->putFileAs(dirname($path), $file, basename($path), $visibility);
+            $mimeType = (string) ($file->getMimeType() ?? $file->getClientMimeType());
+            $size = (int) $file->getSize();
+            $originalName = Str::limit($file->getClientOriginalName(), 250, '');
         }
 
         $media = MediaFile::query()->create([
             'disk' => $disk,
             'path' => $path,
             'type' => $type,
-            'original_name' => Str::limit($file->getClientOriginalName(), 250, ''),
-            'mime_type' => (string) ($file->getMimeType() ?? $file->getClientMimeType()),
-            'extension' => $extension,
-            'size' => (int) $file->getSize(),
+            'original_name' => $originalName,
+            'mime_type' => $mimeType,
+            'extension' => $storedExtension,
+            'size' => $size,
             'width' => $width,
             'height' => $height,
             'alt' => $meta['alt'] ?? null,
@@ -67,7 +75,7 @@ class MediaUploader
         ]);
 
         if ($type === MediaType::IMAGE) {
-            GenerateImageVariants::dispatch($media);
+            $this->images->generate($media, $binary);
         }
 
         return $media->refresh();
@@ -97,30 +105,16 @@ class MediaUploader
     }
 
     /**
-     * Fix orientation, strip metadata (GPS etc.) and cap very large images.
-     * Animated GIFs are kept untouched.
-     *
-     * @return array{0: string, 1: int, 2: int}
+     * Keep the human-readable stem while reflecting that stored images are WebP.
      */
-    private function normalizeImage(UploadedFile $file, string $extension): array
+    public static function webpOriginalName(string $name): string
     {
-        $image = $this->images->manager()->decodePath($file->getRealPath());
+        $stem = trim((string) pathinfo($name, PATHINFO_FILENAME));
 
-        if ($extension === 'gif') {
-            return [(string) file_get_contents($file->getRealPath()), $image->width(), $image->height()];
+        if ($stem === '') {
+            $stem = 'image';
         }
 
-        $max = (int) config('news.media.max_dimension', 2560);
-        $image->orient()->scaleDown($max, $max);
-
-        $encoder = match ($extension) {
-            'png' => new PngEncoder(strip: true),
-            'webp' => new WebpEncoder(88, strip: true),
-            default => new JpegEncoder(88, progressive: true, strip: true),
-        };
-
-        $binary = $image->encode($encoder)->toString();
-
-        return [$binary, $image->width(), $image->height()];
+        return Str::limit($stem, 245, '').'.webp';
     }
 }

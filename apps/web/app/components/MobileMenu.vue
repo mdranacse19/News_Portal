@@ -12,13 +12,13 @@ defineProps<{
 const open = defineModel<boolean>('open', { default: false });
 const dialog = ref<HTMLDialogElement | null>(null);
 const localePath = useLocalePath();
-const { locale, t } = useI18n();
+const { localized } = useCurrentLanguage();
 const site = useSite();
 
-const siteName = computed(() => site.value?.appearance?.theme.site_name?.[locale.value] || t('site.name'));
+const siteName = useSiteName();
 const headerLinks = computed(() =>
     (site.value?.appearance?.navigation.header_links ?? []).filter(
-        (link) => link.url && (link.label[locale.value] || link.label.bn || link.label.en),
+        (link) => link.url && localized(link.label),
     ),
 );
 
@@ -41,7 +41,7 @@ function onBackdrop(event: MouseEvent) {
 }
 
 function linkLabel(label: Record<string, string | null>): string {
-    return label[locale.value] || label.bn || label.en || '';
+    return localized(label);
 }
 
 function isExternalUrl(url: string): boolean {
@@ -82,7 +82,7 @@ function isExternalUrl(url: string): boolean {
                         <NuxtLink :to="category.url" class="block py-3 font-semibold hover:text-brand">
                             {{ category.name }}
                         </NuxtLink>
-                        <ul v-if="category.children.length" class="pb-2 pl-4">
+                        <ul v-if="category.children.length" class="pb-2 ps-4">
                             <li v-for="child in category.children" :key="child.id">
                                 <NuxtLink :to="child.url" class="block py-1.5 text-sm text-ink-soft hover:text-brand">
                                     {{ child.name }}

@@ -5,7 +5,7 @@ import type { AdsResponse, Advertisement, Banner } from '~/types/api';
 import { chooseAdFill } from '~/utils/ads';
 import { splitAfterParagraph } from '~/utils/html';
 
-const image = { url: 'https://cdn.test/ad.jpg', thumb: '', card: '', hero: '', og: '', width: 728, height: 90, alt: '', caption: null, credit: null };
+const image = { url: 'https://cdn.test/ad.webp', thumb: '', card: '', hero: '', og: '', width: 728, height: 90, alt: '', caption: null, credit: null };
 
 function ad(overrides: Partial<Advertisement>): Advertisement {
     return { id: 1, placement: 'sidebar_top', type: 'image', name: 'Ad', device: 'all', image, link_url: 'https://bank.test', html: null, adsense_slot: null, ...overrides };

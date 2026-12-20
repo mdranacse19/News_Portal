@@ -44,7 +44,7 @@ const initial: AdFormValues = {
 <template>
     <Head title="New ad" />
 
-    <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
+    <div class="admin-page">
         <Heading
             title="New ad"
             description="Image, HTML/script or AdSense unit for a placement."

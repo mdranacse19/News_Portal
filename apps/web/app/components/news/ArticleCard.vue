@@ -68,7 +68,7 @@ const sizes = computed(
             <NewsImage :image="article.image" :sizes="sizes" :priority="priority" />
             <span
                 v-if="article.has_video"
-                class="absolute bottom-2 left-2 flex h-8 w-8 items-center justify-center rounded-full bg-black/75 text-white"
+                class="absolute bottom-2 start-2 flex h-8 w-8 items-center justify-center rounded-full bg-black/75 text-white"
                 :aria-label="$t('article.video')"
             >
                 <AppIcon name="play" :size="14" />

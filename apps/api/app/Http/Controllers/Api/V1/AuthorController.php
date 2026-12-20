@@ -18,7 +18,7 @@ class AuthorController extends ApiController
     {
         $locale = $this->locale($request);
         $paging = $this->paging($request);
-        $author = Author::query()->where('is_active', true)->whereTranslatedSlug($slug, $locale)->firstOrFail();
+        $author = Author::query()->where('is_active', true)->whereCurrentOrOldSlug($slug, $locale)->firstOrFail();
 
         return $this->cached([PublicCache::ARTICLES], 'author', [$author->id, $locale, $paging], function () use ($author, $locale, $paging, $feed, $request): array {
             $author->load(['translations', 'photo']);

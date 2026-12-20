@@ -32,9 +32,11 @@ class GalleryController extends Controller
 
         $type = in_array($request->query('type'), $types, true) ? (string) $request->query('type') : $types[0];
         $search = $request->string('search')->trim()->value();
+        $trashed = $request->boolean('trashed');
 
         $galleries = Gallery::query()
             ->where('type', $type)
+            ->when($trashed, fn ($query) => $query->onlyTrashed())
             ->with(['translations', 'cover'])
             ->withCount('items')
             ->searchTranslations($search, 'title')
@@ -58,7 +60,7 @@ class GalleryController extends Controller
             'galleries' => $galleries,
             'type' => $type,
             'types' => $types,
-            'filters' => ['search' => $search],
+            'filters' => ['search' => $search, 'trashed' => $trashed],
         ]);
     }
 
@@ -128,6 +130,18 @@ class GalleryController extends Controller
         $this->toast('"'.$gallery->refresh()->translated('title').'" was saved.');
 
         return to_route('galleries.index', ['type' => $gallery->type]);
+    }
+
+    public function restore(int $id): RedirectResponse
+    {
+        $gallery = Gallery::onlyTrashed()->findOrFail($id);
+        Gate::authorize('restore', $gallery);
+
+        $gallery->restore();
+
+        $this->toast('Gallery was restored.');
+
+        return back();
     }
 
     public function destroy(Gallery $gallery): RedirectResponse

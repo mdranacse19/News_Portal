@@ -134,7 +134,7 @@ describe('public site (SSR against the API)', async () => {
 
         expect(html).toMatch(/data-test="page-title"[^>]*>জাতীয়</);
         expect(html).toContain('দেশের খবর');
-        expect(html).toContain('aria-label="Breadcrumb"');
+        expect(html).toContain('aria-label="অবস্থান"');
     });
 
     it('renders search results without indexing them', async () => {

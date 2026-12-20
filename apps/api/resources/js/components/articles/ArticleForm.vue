@@ -17,7 +17,15 @@ import FormField from '@/components/content/FormField.vue';
 import LocaleTabs from '@/components/content/LocaleTabs.vue';
 import RichEditor from '@/components/content/RichEditor.vue';
 import MediaField from '@/components/media/MediaField.vue';
+import { useContentLanguages } from '@/composables/useContentLanguages';
+import { useFormGuard } from '@/composables/useUnsavedChanges';
 import { errorMessage, getJson } from '@/lib/http';
+import {
+    formatDateTime,
+    fromPickerDate,
+    newsroomTimeZoneLabel,
+    toPickerDate,
+} from '@/lib/datetime';
 import { clone } from '@/lib/utils';
 import { destroy, index as articlesIndex, preview } from '@/routes/articles';
 import { restore as restoreRevision } from '@/routes/articles/revisions';
@@ -30,6 +38,7 @@ import type {
     StatusOption,
     Translations,
 } from '@/types/content';
+import SlugChangeNote from '@/components/content/SlugChangeNote.vue';
 
 export type ArticleFields =
     | 'title'
@@ -74,9 +83,12 @@ const props = defineProps<{
     can: {
         publish: boolean;
         feature: boolean;
+        breaking?: boolean;
         create_tags: boolean;
         upload_media: boolean;
     };
+    /** The form holds someone's suggested changes; saving puts them live. */
+    applyPending?: boolean;
     article?: {
         id: number;
         published_at: string | null;
@@ -87,7 +99,6 @@ const props = defineProps<{
         can_delete: boolean;
     };
     revisions?: Revision[];
-    submitLabel: string;
 }>();
 
 // Kept in script: a literal URL in a template attribute breaks vue-tsc's code generation.
@@ -95,17 +106,50 @@ const videoPlaceholder = 'https://www.youtube.com/watch?v=…';
 
 const page = usePage();
 const confirm = useConfirm();
+const { names: localeNames } = useContentLanguages();
 const frontendUrl = page.props.content.frontendUrl;
-const dateFormat = new Intl.DateTimeFormat(undefined, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-});
+const timeZoneLabel = newsroomTimeZoneLabel();
 
 const initial = clone(props.initial);
 const form = useForm({
     ...initial,
-    publish_at: initial.publish_at ? new Date(initial.publish_at) : null,
+    publish_at: toPickerDate(initial.publish_at),
     tags: initial.tags as TagChoice[],
+    review_note: '',
+});
+
+const canBreaking = computed(() => props.can.breaking ?? props.can.feature);
+
+// Live or scheduled stories edited without publish rights wait for an editor.
+const needsApproval = computed(
+    () =>
+        !!props.article &&
+        !props.can.publish &&
+        ['published', 'scheduled'].includes(props.initial.status),
+);
+
+const isSendingBack = computed(
+    () =>
+        props.can.publish &&
+        props.initial.status === 'review' &&
+        form.status === 'draft',
+);
+
+// Who reads the note, or null when no note box is shown.
+const noteAudience = computed<string | null>(() => {
+    if (needsApproval.value) {
+        return 'the editor';
+    }
+
+    if (isSendingBack.value) {
+        return 'the reporter';
+    }
+
+    if (form.status === 'review' && props.initial.status !== 'review') {
+        return 'the editor';
+    }
+
+    return null;
 });
 
 const statusSeverity = computed(
@@ -114,12 +158,98 @@ const statusSeverity = computed(
         'secondary',
 );
 
+useFormGuard(form);
+
+// The main button says what saving will do with the chosen status.
+const primaryAction = computed<{ label: string; icon: string }>(() => {
+    const from = props.initial.status;
+
+    if (needsApproval.value) {
+        return { label: 'Send changes for approval', icon: 'pi pi-send' };
+    }
+
+    if (props.applyPending) {
+        return { label: 'Approve and save', icon: 'pi pi-check' };
+    }
+
+    if (isSendingBack.value) {
+        return { label: 'Send back to reporter', icon: 'pi pi-replay' };
+    }
+
+    switch (form.status) {
+        case 'published':
+            return from === 'published'
+                ? { label: 'Update live story', icon: 'pi pi-check' }
+                : { label: 'Publish now', icon: 'pi pi-send' };
+        case 'scheduled':
+            return {
+                label: form.publish_at
+                    ? `Schedule for ${formatDateTime(fromPickerDate(form.publish_at)!)}`
+                    : 'Schedule',
+                icon: 'pi pi-clock',
+            };
+        case 'review':
+            return from === 'review'
+                ? { label: 'Save changes', icon: 'pi pi-check' }
+                : { label: 'Submit for review', icon: 'pi pi-inbox' };
+        case 'archived':
+            return from === 'archived'
+                ? { label: 'Save changes', icon: 'pi pi-check' }
+                : { label: 'Archive story', icon: 'pi pi-box' };
+        default:
+            if (from === 'published') {
+                return { label: 'Unpublish and save', icon: 'pi pi-eye-slash' };
+            }
+
+            return props.article
+                ? { label: 'Save draft', icon: 'pi pi-save' }
+                : { label: 'Create draft', icon: 'pi pi-save' };
+    }
+});
+
+function confirmationFor(): string | null {
+    const from = props.initial.status;
+
+    if (form.status === 'published' && from !== 'published') {
+        return 'Publish this story now? Readers will see it on the public site within a few minutes.';
+    }
+
+    if (form.status === 'archived' && from !== 'archived') {
+        return 'Archive this story? It will be removed from the public site.';
+    }
+
+    if (form.status === 'draft' && from === 'published') {
+        return 'Unpublish this story? It will be hidden from the public site until it is published again.';
+    }
+
+    return null;
+}
+
 function submit(): void {
+    const message = confirmationFor();
+
+    if (!message) {
+        send();
+
+        return;
+    }
+
+    confirm.require({
+        header: primaryAction.value.label,
+        message,
+        icon: 'pi pi-exclamation-circle',
+        acceptProps: { label: primaryAction.value.label },
+        rejectProps: { label: 'Cancel', severity: 'secondary', text: true },
+        accept: send,
+    });
+}
+
+function send(): void {
     form.transform((data) => ({
         status: data.status,
         publish_at:
-            data.status === 'scheduled' && data.publish_at
-                ? data.publish_at.toISOString()
+            data.status === 'scheduled'
+                ? fromPickerDate(data.publish_at)
                 : null,
         category_id: data.category_id,
         author_id: data.author_id,
@@ -129,6 +259,8 @@ function submit(): void {
         new_tags: data.tags.filter((t) => t.isNew).map((t) => t.label),
         is_featured: data.is_featured,
         is_breaking: data.is_breaking,
+        review_note: noteAudience.value ? data.review_note || null : null,
+        apply_pending: props.applyPending ?? false,
         featured_media_id: data.featured_media_id,
         video_url: data.video_url || null,
         video_media_id: data.video_media_id,
@@ -150,6 +282,30 @@ function addAiTags(tags: Option[], newTags: string[]): void {
     ].filter((t) => !chosen.has(t.label.toLowerCase()));
 
     form.tags = [...form.tags, ...additions];
+}
+
+// An AI category only fills an empty field; otherwise it is offered, not forced.
+const suggestedCategory = ref<Option | null>(null);
+
+function suggestCategory(id: number): void {
+    if (form.category_id === null) {
+        form.category_id = id;
+
+        return;
+    }
+
+    if (form.category_id !== id) {
+        suggestedCategory.value =
+            props.categories.find((c) => c.value === id) ?? null;
+    }
+}
+
+function useSuggestedCategory(): void {
+    if (suggestedCategory.value) {
+        form.category_id = suggestedCategory.value.value as number;
+    }
+
+    suggestedCategory.value = null;
 }
 
 function error(key: string): string | undefined {
@@ -233,7 +389,7 @@ function restore(revision: Revision): void {
 
     confirm.require({
         header: 'Restore revision',
-        message: `Replace the current text with the version saved ${revision.created_at ? dateFormat.format(new Date(revision.created_at)) : ''}? Unsaved changes are lost; the current version stays in history.`,
+        message: `Replace the current text with the version saved ${revision.created_at ? formatDateTime(revision.created_at) : ''}? Unsaved changes are lost; the current version stays in history.`,
         icon: 'pi pi-history',
         acceptProps: { label: 'Restore' },
         rejectProps: { label: 'Cancel', severity: 'secondary', text: true },
@@ -265,9 +421,7 @@ function restore(revision: Revision): void {
                                     :can-create-tags="can.create_tags"
                                     @apply="(values) => applyAi(locale, values)"
                                     @add-tags="addAiTags"
-                                    @set-category="
-                                        (id) => (form.category_id = id)
-                                    "
+                                    @set-category="suggestCategory"
                                 />
                                 <FormField
                                     label="Headline"
@@ -288,16 +442,13 @@ function restore(revision: Revision): void {
                                                 `translations.${locale}.title`,
                                             )
                                         "
-                                        :placeholder="
-                                            locale === 'bn'
-                                                ? 'শিরোনাম লিখুন'
-                                                : 'Write a headline'
-                                        "
+                                        :placeholder="`Headline in ${localeNames[locale] ?? locale}`"
                                     />
                                 </FormField>
                                 <div class="grid gap-4 md:grid-cols-3">
                                     <FormField
-                                        label="Kicker"
+                                        label="Label above headline"
+                                        help="Called a kicker in newsrooms: one or two words shown above the headline, such as Live, Exclusive or Analysis."
                                         :input-id="`kicker-${locale}`"
                                         :error="
                                             error(
@@ -374,7 +525,8 @@ function restore(revision: Revision): void {
                                         class="grid gap-4 border-t border-border p-3 md:grid-cols-2"
                                     >
                                         <FormField
-                                            label="Slug"
+                                            label="Web address (slug)"
+                                            help="The last part of the page address, e.g. heavy-rain-in-dhaka. Leave empty to make it from the title. If you change it later, old links forward to the new address."
                                             :input-id="`slug-${locale}`"
                                             :error="
                                                 error(
@@ -392,9 +544,21 @@ function restore(revision: Revision): void {
                                                 class="w-full"
                                                 :lang="locale"
                                             />
+                                            <SlugChangeNote
+                                                :original="
+                                                    props.initial.translations[
+                                                        locale
+                                                    ]?.slug
+                                                "
+                                                :current="
+                                                    form.translations[locale]
+                                                        .slug
+                                                "
+                                            />
                                         </FormField>
                                         <FormField
                                             :label="`SEO title (${(form.translations[locale].seo_title ?? '').length}/70)`"
+                                            help="The headline Google shows in search results. Leave empty to use the story headline."
                                             :input-id="`seo-title-${locale}`"
                                             :error="
                                                 error(
@@ -416,6 +580,7 @@ function restore(revision: Revision): void {
                                         <FormField
                                             class="md:col-span-2"
                                             :label="`SEO description (${(form.translations[locale].seo_description ?? '').length}/170)`"
+                                            help="The short summary under the link in Google and on Facebook. Leave empty to use the summary."
                                             :input-id="`seo-description-${locale}`"
                                             :error="
                                                 error(
@@ -473,12 +638,12 @@ function restore(revision: Revision): void {
                     <div>
                         <h2>Publishing</h2>
                         <p v-if="article?.published_at">
-                            Published
                             {{
-                                dateFormat.format(
-                                    new Date(article.published_at),
-                                )
+                                initial.status === 'published'
+                                    ? 'Published'
+                                    : 'First published'
                             }}
+                            {{ formatDateTime(article.published_at) }}
                         </p>
                         <p v-else>Not published yet</p>
                     </div>
@@ -507,50 +672,117 @@ function restore(revision: Revision): void {
                         />
                     </FormField>
                     <Message
-                        v-if="!can.publish"
+                        v-if="needsApproval"
+                        severity="info"
+                        size="small"
+                        variant="simple"
+                    >
+                        This story is
+                        {{
+                            initial.status === 'published'
+                                ? 'live'
+                                : 'scheduled'
+                        }}. Your changes go to an editor first; readers keep
+                        seeing the current version until they are approved.
+                    </Message>
+                    <Message
+                        v-else-if="!can.publish"
                         severity="secondary"
                         size="small"
                         variant="simple"
                     >
-                        Submit the story for review; an editor publishes it.
+                        When the story is ready, set the status to “In review”
+                        and save. An editor checks and publishes it, and you are
+                        notified.
                     </Message>
+                    <FormField
+                        v-if="noteAudience"
+                        :label="`Note for ${noteAudience} (optional)`"
+                        input-id="review_note"
+                        :error="form.errors.review_note"
+                        :hint="
+                            isSendingBack
+                                ? 'Say what needs to change. The reporter is notified with this note.'
+                                : 'Shown on the story timeline and sent with the notification.'
+                        "
+                    >
+                        <Textarea
+                            id="review_note"
+                            v-model="form.review_note"
+                            rows="3"
+                            auto-resize
+                            maxlength="2000"
+                            class="w-full"
+                        />
+                    </FormField>
                     <FormField
                         v-if="form.status === 'scheduled'"
                         label="Publish at"
                         input-id="publish_at"
                         :error="form.errors.publish_at"
+                        :hint="
+                            needsApproval
+                                ? `${timeZoneLabel}. Only an editor can change the time.`
+                                : `${timeZoneLabel}. The story goes live within a minute of this time.`
+                        "
                     >
                         <DatePicker
                             v-model="form.publish_at"
                             input-id="publish_at"
+                            :disabled="needsApproval"
                             show-time
                             hour-format="24"
-                            :min-date="new Date()"
+                            :min-date="
+                                toPickerDate(new Date().toISOString()) ??
+                                undefined
+                            "
                             show-icon
                             fluid
                         />
                     </FormField>
-                    <div class="space-y-2">
-                        <label
-                            class="flex items-center gap-3 text-sm"
-                            :class="{ 'opacity-60': !can.feature }"
-                        >
-                            <ToggleSwitch
-                                v-model="form.is_breaking"
-                                :disabled="!can.feature"
-                            />
-                            Breaking news
-                        </label>
-                        <label
-                            class="flex items-center gap-3 text-sm"
-                            :class="{ 'opacity-60': !can.feature }"
-                        >
-                            <ToggleSwitch
-                                v-model="form.is_featured"
-                                :disabled="!can.feature"
-                            />
-                            Featured on the homepage
-                        </label>
+                    <div class="space-y-3">
+                        <div>
+                            <label
+                                v-tooltip.left="
+                                    canBreaking
+                                        ? undefined
+                                        : 'Only editors can mark a story as breaking.'
+                                "
+                                class="flex items-center gap-3 text-sm"
+                                :class="{ 'opacity-60': !canBreaking }"
+                            >
+                                <ToggleSwitch
+                                    v-model="form.is_breaking"
+                                    :disabled="!canBreaking"
+                                />
+                                Breaking news
+                            </label>
+                            <p class="mt-1 pl-12 text-xs text-muted-foreground">
+                                Puts this story in the red breaking ticker once
+                                it is live (for 12 hours unless changed on the
+                                Breaking desk).
+                            </p>
+                        </div>
+                        <div>
+                            <label
+                                v-tooltip.left="
+                                    can.feature
+                                        ? undefined
+                                        : 'Only editors can feature a story.'
+                                "
+                                class="flex items-center gap-3 text-sm"
+                                :class="{ 'opacity-60': !can.feature }"
+                            >
+                                <ToggleSwitch
+                                    v-model="form.is_featured"
+                                    :disabled="!can.feature"
+                                />
+                                Featured on the homepage
+                            </label>
+                            <p class="mt-1 pl-12 text-xs text-muted-foreground">
+                                Eligible for the homepage’s featured slots.
+                            </p>
+                        </div>
                     </div>
                     <dl
                         v-if="article"
@@ -567,11 +799,7 @@ function restore(revision: Revision): void {
                         <template v-if="article.updated_at">
                             <dt>Last saved</dt>
                             <dd>
-                                {{
-                                    dateFormat.format(
-                                        new Date(article.updated_at),
-                                    )
-                                }}
+                                {{ formatDateTime(article.updated_at) }}
                             </dd>
                         </template>
                     </dl>
@@ -611,12 +839,14 @@ function restore(revision: Revision): void {
                     </Link>
                     <Button
                         type="submit"
-                        :label="submitLabel"
-                        icon="pi pi-check"
+                        :label="primaryAction.label"
+                        :icon="primaryAction.icon"
                         :loading="form.processing"
                     />
                 </footer>
             </section>
+
+            <slot name="sidebar" />
 
             <section class="admin-panel">
                 <header class="admin-panel__head">
@@ -642,6 +872,30 @@ function restore(revision: Revision): void {
                             :invalid="!!form.errors.category_id"
                         />
                     </FormField>
+                    <div
+                        v-if="suggestedCategory"
+                        class="flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted/50 px-3 py-2 text-sm"
+                    >
+                        <i class="pi pi-sparkles text-primary" />
+                        <span class="mr-auto">
+                            AI suggests
+                            <strong>{{ suggestedCategory.label }}</strong>
+                        </span>
+                        <Button
+                            type="button"
+                            label="Use it"
+                            size="small"
+                            @click="useSuggestedCategory"
+                        />
+                        <Button
+                            type="button"
+                            label="Keep mine"
+                            size="small"
+                            severity="secondary"
+                            text
+                            @click="suggestedCategory = null"
+                        />
+                    </div>
                     <FormField
                         label="Author"
                         input-id="author_id"
@@ -781,9 +1035,7 @@ function restore(revision: Revision): void {
                             <div class="text-xs text-muted-foreground">
                                 {{
                                     revision.created_at
-                                        ? dateFormat.format(
-                                              new Date(revision.created_at),
-                                          )
+                                        ? formatDateTime(revision.created_at)
                                         : ''
                                 }}
                                 <template v-if="revision.user">

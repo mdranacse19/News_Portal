@@ -14,6 +14,17 @@ export function useSite() {
     return computed<SiteSettings | null>(() => data.value?.data ?? null);
 }
 
+/**
+ * The site name from Appearance Studio, else the interface text `site.name`.
+ * Every place that shows the name reads it from here so they never disagree.
+ */
+export function useSiteName() {
+    const site = useSite();
+    const { locale, t } = useI18n();
+
+    return computed(() => site.value?.appearance?.theme.site_name?.[locale.value] || t('site.name'));
+}
+
 /** Page type of the current route, from `definePageMeta({ pageType })`. */
 export function usePageType() {
     const route = useRoute();

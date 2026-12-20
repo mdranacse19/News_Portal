@@ -8,6 +8,16 @@ Bengali / English news portal.
 | Public site | `apps/web` | Nuxt 4 (SSR), Tailwind 4, `@nuxtjs/i18n` | Reader-facing site (Bengali at `/`, English at `/en`) |
 
 Planning docs live in [`docs/`](docs/) — the day-to-day checklist is [`docs/tasks-list.md`](docs/tasks-list.md).
+
+| Read this | If you are |
+|---|---|
+| [User guide](docs/user-guide/README.md) — one page per admin screen | a reporter, editor or admin |
+| [How a story gets on the site](docs/workflow.md) | anyone, start here |
+| [Glossary](docs/glossary.md) | unsure what a word in the dashboard means |
+| [Troubleshooting](docs/troubleshooting.md) | wondering why a change isn't showing, an email didn't arrive, a story didn't publish |
+| [Playbooks](docs/playbooks.md) | looking for newsroom routines per role |
+| [Operations](docs/operations.md), [Launch](docs/launch.md) | running or deploying the system |
+| [`apps/api/README.md`](apps/api/README.md), [`apps/web/README.md`](apps/web/README.md) | a developer working on one app |
 URLs: Bengali (the default) has no language prefix (`/article/...`); English uses `/en/...`. The same rule is applied by the API (`App\Support\PublicUrl`, default `CONTENT_DEFAULT_LOCALE`) and Nuxt (`prefix_except_default`), so change them together.
 Running it: [`docs/operations.md`](docs/operations.md). Using it: [`docs/playbooks.md`](docs/playbooks.md). Launching it: [`docs/launch.md`](docs/launch.md).
 
@@ -44,8 +54,10 @@ php artisan key:generate
 php artisan migrate --seed
 php artisan storage:link
 npm install
-composer dev                  # serves http://localhost:8000 + Vite + queue + logs
+composer dev                  # serves http://localhost:8000 + Vite + queue + scheduler + logs
 ```
+
+`composer setup` does the copy, install, key, migrate-and-seed, `storage:link` and front-end build in one go.
 
 Admin lives at http://localhost:8000/dashboard. Outside production the seeder creates these accounts (password `password`):
 
@@ -59,8 +71,10 @@ Admin lives at http://localhost:8000/dashboard. Outside production the seeder cr
 
 `php artisan migrate --seed` outside production also loads the nine categories, SEO defaults and a fictional bilingual newsroom (18 stories, galleries, a homepage layout) from `DemoContentSeeder`; it is skipped in production, where only permissions, roles, categories and SEO defaults are seeded.
 
+For a fuller test newsroom on any non-production database, run `php artisan news:seed-demo`. It adds 26 original bilingual stories across every section, plus authors, tags, breaking news, galleries, ads and reader messages. It is safe to re-run, and `--purge` removes what it added. See [docs/launch.md](docs/launch.md#demo-news-for-testing-newsseed-demo) for `--count`, `--photos` and `--fetch`.
+
 There is no public sign-up; staff accounts are created under **Administration → Users**.
-Permissions are defined in `app/Enums/Permissions.php`; run `php artisan db:seed --class=PermissionSeeder` after adding one.
+Permissions are defined in `app/Enums/Permissions.php`. After adding one, run `php artisan db:seed --class=PermissionSeeder` (creates it) and then `php artisan db:seed --class=RoleSeeder` (gives it to Admin). Other roles get it from **Administration → Roles**.
 The Developer Console (`/dashboard/developer`) is only visible to the Developer role and is configured with the `DEVELOPER_*` env flags (`config/developer.php`).
 
 The **AI writing assistant** in the article editor (headlines, summary, SEO, translation, rewrite, tags, draft from notes) uses the [Laravel AI SDK](https://laravel.com/docs/ai-sdk) and is off by default.

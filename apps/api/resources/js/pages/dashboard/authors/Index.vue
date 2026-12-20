@@ -13,9 +13,12 @@ import Heading from '@/components/Heading.vue';
 import { useTableQuery } from '@/composables/useTableQuery';
 import { hasPermission } from '@/lib/authorization';
 import { dashboard } from '@/routes';
-import { create, destroy, edit, index } from '@/routes/authors';
+import { create, destroy, edit, index, restore } from '@/routes/authors';
 import type { Translations } from '@/types/content';
 import type { Paginated } from '@/types/pagination';
+import EmptyState from '@/components/content/EmptyState.vue';
+import TrashToggle from '@/components/content/TrashToggle.vue';
+import { ref, watch } from 'vue';
 
 defineOptions({
     layout: {
@@ -38,13 +41,16 @@ type AuthorRow = {
 
 const props = defineProps<{
     authors: Paginated<AuthorRow>;
-    filters: { search: string | null };
+    filters: { search: string | null; trashed: boolean };
 }>();
 
 const confirm = useConfirm();
-const { search, onPage } = useTableQuery(() => index().url, {
+const { search, onPage, setFilter } = useTableQuery(() => index().url, {
     search: props.filters.search,
+    trashed: props.filters.trashed,
 });
+const trashed = ref(props.filters.trashed);
+watch(trashed, (value) => setFilter('trashed', value));
 
 function names(row: AuthorRow): string[] {
     return Object.values(row.translations)
@@ -61,10 +67,10 @@ function designations(row: AuthorRow): string {
 
 function remove(row: AuthorRow): void {
     confirm.require({
-        header: 'Delete author',
-        message: `Delete ${names(row)[0]}? Their ${row.articles_count} article(s) stay published without a byline.`,
+        header: 'Move author to trash',
+        message: `Move ${names(row)[0]} to trash? Their ${row.articles_count} story(ies) stay published without a byline until you restore them from Show trash.`,
         icon: 'pi pi-exclamation-triangle',
-        acceptProps: { label: 'Delete', severity: 'danger' },
+        acceptProps: { label: 'Move to trash', severity: 'danger' },
         rejectProps: { label: 'Cancel', severity: 'secondary', text: true },
         accept: () =>
             router.delete(destroy(row.id).url, { preserveScroll: true }),
@@ -75,8 +81,8 @@ function remove(row: AuthorRow): void {
 <template>
     <Head title="Authors" />
 
-    <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
-        <div class="flex flex-wrap items-start justify-between gap-4">
+    <div class="admin-page">
+        <div class="admin-page__header">
             <Heading title="Authors" description="Bylines shown on stories." />
             <Link v-if="hasPermission('author_create')" :href="create()">
                 <Button label="New author" icon="pi pi-plus" size="small" />
@@ -96,16 +102,34 @@ function remove(row: AuthorRow): void {
                     @page="onPage"
                 >
                     <template #header>
-                        <IconField>
-                            <InputIcon class="pi pi-search" />
-                            <InputText
-                                v-model="search"
-                                placeholder="Search authors"
-                                size="small"
-                            />
-                        </IconField>
+                        <div
+                            class="flex flex-wrap items-center justify-between gap-3"
+                        >
+                            <IconField>
+                                <InputIcon class="pi pi-search" />
+                                <InputText
+                                    v-model="search"
+                                    placeholder="Search authors"
+                                    size="small"
+                                />
+                            </IconField>
+                            <TrashToggle v-model="trashed" />
+                        </div>
                     </template>
-                    <template #empty>No authors found.</template>
+                    <template #empty>
+                        <EmptyState
+                            v-if="filters.trashed"
+                            icon="pi-trash"
+                            title="Trash is empty"
+                            text="Deleted authors wait here until you restore them."
+                        />
+                        <EmptyState
+                            v-else
+                            icon="pi-id-card"
+                            title="No authors match"
+                            text="Authors are the names printed on stories (bylines). They do not need to log in."
+                        />
+                    </template>
 
                     <Column header="Author">
                         <template #body="{ data }">
@@ -153,7 +177,27 @@ function remove(row: AuthorRow): void {
                             ><span class="sr-only">Actions</span></template
                         >
                         <template #body="{ data }">
-                            <div class="flex justify-end gap-1">
+                            <div
+                                v-if="filters.trashed"
+                                class="flex justify-end gap-1"
+                            >
+                                <Button
+                                    v-if="hasPermission('author_delete')"
+                                    icon="pi pi-replay"
+                                    size="small"
+                                    text
+                                    rounded
+                                    aria-label="Restore"
+                                    @click="
+                                        router.post(
+                                            restore(data.id).url,
+                                            {},
+                                            { preserveScroll: true },
+                                        )
+                                    "
+                                />
+                            </div>
+                            <div v-else class="flex justify-end gap-1">
                                 <Link
                                     v-if="hasPermission('author_update')"
                                     :href="edit(data.id)"

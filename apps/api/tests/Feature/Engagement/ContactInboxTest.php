@@ -98,8 +98,25 @@ test('new contact messages are emailed to the notify address', function () {
     );
 });
 
+test('the environment address is used when the notify setting is empty', function () {
+    Notification::fake();
+    config(['news.contact_notify_email' => 'fallback@example.com']);
+
+    $this->postJson('/api/v1/contact', [
+        'name' => 'Rahim',
+        'email' => 'rahim@example.com',
+        'message' => 'There is a story worth covering here.',
+    ])->assertCreated();
+
+    Notification::assertSentOnDemand(
+        ContactMessageReceived::class,
+        fn (ContactMessageReceived $notification, array $channels, AnonymousNotifiable $notifiable) => $notifiable->routes['mail'] === 'fallback@example.com',
+    );
+});
+
 test('no email is sent when no notify address is set', function () {
     Notification::fake();
+    config(['news.contact_notify_email' => null]);
 
     $this->postJson('/api/v1/contact', [
         'name' => 'Rahim',

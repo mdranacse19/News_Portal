@@ -1,7 +1,8 @@
 # Editorial playbooks
 
 Day-to-day guides for the three newsroom roles. Everything here happens in the admin at `/dashboard`;
-nobody needs the Developer Console to publish. What each role may do is set under **Roles & Permissions**
+nobody needs the Developer Console to publish. Screen-by-screen help is in the [user guide](user-guide/README.md),
+the whole flow in [workflow.md](workflow.md), and fixes in [troubleshooting.md](troubleshooting.md). What each role may do is set under **Roles & Permissions**
 (defaults come from `RoleService::defaultRoles()`).
 
 | Role | Can do | Cannot do |
@@ -21,10 +22,12 @@ Story statuses: **Draft → In review → Scheduled or Published → Archived**.
 2. Fill in both language tabs (Bengali and English) wherever you can; readers browse in either language.
 3. Pick the **category** and your **byline** (author), add a **featured image** from the library (upload it first under *Media Library* if needed, and give it alt text).
 4. Add **tags**: type to search; if a tag does not exist, choose *Add "…"* to create it.
-5. Leave the status on **Draft** while you work. Save as often as you like; every save keeps a revision.
-6. When it is ready, set the status to **In review** and save. The desk is told by seeing it in the list (filter *Status → In review*).
+5. Leave the status on **Draft** while you work and press **Save draft** as often as you like; every save keeps a revision.
+6. When it is ready, set the status to **In review**, add a note for the editor if useful, and press **Submit for review**. Editors are told under the bell and by email.
 
-**After you submit**: you can still edit your own story, but you cannot publish it. If an editor sends it back, it returns to *Draft* with their notes outside the system (chat or email).
+**After you submit**: you can still edit your story, but you cannot publish it. If an editor sends it back, it returns to *Draft*; you get a notification with their note, and the note stays in the story's **Notes and activity** panel.
+
+**Fixing a story that is already live**: edit it and press **Send changes for approval**. Readers keep seeing the published version until an editor approves your changes; you are told either way.
 
 **Rules of thumb**
 
@@ -37,29 +40,32 @@ Story statuses: **Draft → In review → Scheduled or Published → Archived**.
 **Morning routine**
 
 1. **Dashboard**: check the article counts, then open **Articles**.
-2. **Articles**, filter *Status → In review*. Open each story:
+2. Check the bell, or **Articles** filtered by *Status → In review* and *Changes waiting for approval*. Open each story:
    * Read both language versions. Check headline, summary, category, byline, featured image and alt text, tags.
    * Use **Preview** in the article editor to open the unpublished story on the public site through a private preview link.
 3. Choose one of:
    * **Publish now**: status *Published*.
-   * **Schedule**: status *Scheduled* and a publish date and time. The scheduler publishes it within about a minute of that time.
-   * **Send back**: set *Draft* and tell the reporter what to change.
+   * **Schedule**: status *Scheduled* and a publish date and time (Asia/Dhaka). The scheduler publishes it within about a minute of that time.
+   * **Send back**: set *Draft*, write what to change in **Note for the reporter**, and press **Send back to reporter**.
+   * **Suggested changes to a live story**: use the banner at the top: **Approve and publish**, **Review changes** to adjust them first, or **Discard** with a reason.
 
 **Homepage and breaking news**
 
-* **Featured**: switch *Featured* on in the story, or arrange blocks in **Homepage → Sections**.
-* **Breaking**: switch *Breaking* on for the story; it appears in the breaking-news strip until you switch it off. Switch it off when the news is no longer breaking.
-* **Homepage → Sections**: reorder blocks by dragging and edit each block. Public pages are cached, so allow a short delay before changes appear.
+* **Featured**: switch *Featured* on in the story; the newest featured story leads the top story area unless an admin pins one in **Appearance Studio**.
+* **Breaking**: switch *Breaking* on for the story, or use the **Breaking Desk** for a flash alert without a story. Each item leaves the bar at its expiry time (6 hours by default).
+* **Homepage Layout**: reorder rows by dragging and edit each row. Changes appear in a moment, or within a few minutes if instant refresh is not set up; **Articles → Refresh public site** forces it.
 
 **Fixing a published story**
 
 1. Open it, edit, save. Earlier versions are kept: the article editor lists revisions and can restore one.
 2. For a material correction, say so in the body ("Correction: …") rather than silently changing facts.
-3. To take something down, set the status to **Archived** (reversible) rather than deleting.
+3. To take something down, set the status to **Archived** (reversible) rather than deleting. For a legal or urgent removal, press **Articles → Refresh public site** afterwards.
+4. Changing a story's web address is safe: old links forward to the new one.
 
 **Media**
 
-* Upload once, reuse everywhere. Pictures are converted to web sizes by the system; upload the original.
+* Upload once, reuse everywhere. Pictures are converted to web sizes during the upload; upload the original.
+* Deleting a file tells you where it is used and moves it to Trash for 30 days.
 * Galleries: *Photo galleries* for sets of pictures, *Video galleries* for YouTube or Vimeo links.
 
 **Contact messages**: read tips and corrections in **Contact Messages** and pass them to the right person.
@@ -68,16 +74,18 @@ Story statuses: **Draft → In review → Scheduled or Published → Archived**.
 
 Everything an Editor does, plus:
 
-* **Users**: invite staff (there is no public sign-up). Give the **lowest role** that fits. Remove access promptly when someone leaves. Two-factor sign-in (Settings → Security) is **mandatory for Admins**; encourage everyone else to enable it.
+* **Users**: invite staff (there is no public sign-up); they get an email to choose their own password. Give the **lowest role** that fits. Remove access promptly when someone leaves. Two-factor sign-in (Settings → Security) is **mandatory for Admins**; encourage everyone else to enable it. **Reset two-factor** on a user's page helps someone who lost their phone.
 * **Roles & Permissions**: adjust what Editors, Reporters and Moderators may do. Admin and Developer roles are locked.
 * **Site Settings**
   * *General*: public contact email and phone, **support hours**, the optional **chat link**, and the address that receives contact-form notifications.
   * *Social*: profile links; the Facebook page widget loads only after readers accept cookies.
   * *Analytics*: GA4 / GTM IDs. Keep *Require consent* on unless legal advice says otherwise.
   * *AdSense* and **Advertisements / Banners**: slots, schedules and where each shows. Always check a new ad on the live site on a phone.
-  * *SEO*: site name, default title and description (used when a page has none), default share image.
+  * *Search and sharing*: homepage title, default description (used when a page has none), default share image. The site name is set in **Appearance Studio → Brand and colours**.
+* **Loading style** (*Appearance Studio → Loading*): choose what readers and your team see while something loads. *Skeleton + spinner* (default) shows grey placeholders for pages and lists and a spinner for actions; *Skeleton only* and *Spinner only* use just one. It is set separately for the public site and the admin, with a choice of spinner look and a switch for the thin progress bar. Saved changes reach the public site within a minute.
+* **Site Pages**: About us, Privacy policy and Terms of use. Replace the starter text before launch.
 * **AI Assistant** (*Administration → AI Assistant*): choose the provider and model, save the API key (write-only; your password is asked), set per-person daily limits, switch individual tools off (for example *Draft from notes*) and add house-style rules. Press **Test connection** after changing a key. The usage box shows requests and tokens for the last 30 days, which is what the provider bills.
-* **Activity log**: who changed what and when.
+* **Activity Log**: who changed what and when.
 
 **Weekly**: review user accounts, check the contact inbox is empty, and look at the health page with your developer (see [operations.md](operations.md)).
 
@@ -108,7 +116,7 @@ Reporters, Editors and Admins can use it; only Editors and Admins can **Draft fr
 ## When to call a developer
 
 * The site is down, pages are blank, or the admin will not load.
-* Scheduled stories did not go out, or pictures stay unprocessed for more than a few minutes.
+* A notice on the dashboard stays after following [troubleshooting.md](troubleshooting.md).
 * You need a role or permission that does not exist.
 * Anything in the Developer Console (database, logs, backups, restores).
 

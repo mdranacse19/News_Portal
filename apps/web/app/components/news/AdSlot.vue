@@ -11,6 +11,7 @@ const props = defineProps<{ placement: string }>();
 
 const root = ref<HTMLElement | null>(null);
 const response = ref<AdsResponse['data'] | null>(null);
+const loaded = ref(false);
 const counted = new Set<number>();
 
 const { $api } = useNuxtApp();
@@ -26,6 +27,14 @@ const fill = computed(() =>
         fallbackSlot: adsense.slotFor(props.placement),
     }),
 );
+
+/**
+ * Height of the creative the place is designed for. While a configured
+ * AdSense unit is loading the space is held, so the page does not jump.
+ */
+const TALL_PLACEMENTS = ['sidebar_top', 'sidebar_bottom', 'article_inline'];
+const creativeHeight = computed(() => (TALL_PLACEMENTS.includes(props.placement) ? 250 : 90));
+const reserve = computed(() => !loaded.value && allowed.value && adsense.available.value && !!adsense.slotFor(props.placement));
 
 const adsenseSlot = computed(() => {
     const current = fill.value;
@@ -45,6 +54,8 @@ async function load(): Promise<void> {
         response.value = result.data;
     } catch {
         response.value = null;
+    } finally {
+        loaded.value = true;
     }
 }
 
@@ -109,7 +120,12 @@ onBeforeUnmount(() => observer?.disconnect());
 </script>
 
 <template>
-    <div ref="root" :data-placement="placement" data-test="ad-slot">
+    <div
+        ref="root"
+        :data-placement="placement"
+        :style="reserve ? { minHeight: `calc(${creativeHeight}px + 4rem)` } : undefined"
+        data-test="ad-slot"
+    >
         <aside v-if="fill" :aria-label="t('ads.label')" class="ad-slot">
             <p class="ad-slot__label">{{ t('ads.label') }}</p>
 
@@ -155,6 +171,7 @@ onBeforeUnmount(() => observer?.disconnect());
                 v-else-if="adsenseSlot"
                 :key="adsenseSlot"
                 class="adsbygoogle block"
+                :style="{ minHeight: `${creativeHeight}px` }"
                 :data-ad-client="adsense.config.value?.publisher_id ?? undefined"
                 :data-ad-slot="adsenseSlot"
                 data-ad-format="auto"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useFormGuard } from '@/composables/useUnsavedChanges';
 import { Link, useForm } from '@inertiajs/vue3';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
@@ -8,9 +9,11 @@ import ToggleSwitch from 'primevue/toggleswitch';
 import FormField from '@/components/content/FormField.vue';
 import LocaleTabs from '@/components/content/LocaleTabs.vue';
 import MediaField from '@/components/media/MediaField.vue';
+import { useContentLanguages } from '@/composables/useContentLanguages';
 import { index as authorsIndex } from '@/routes/authors';
 import type { MediaItem, Option, Translations } from '@/types/content';
 import { clone } from '@/lib/utils';
+import SlugChangeNote from '@/components/content/SlugChangeNote.vue';
 
 export type AuthorFields = 'name' | 'slug' | 'designation' | 'bio';
 
@@ -34,6 +37,7 @@ const props = defineProps<{
 
 // Kept in script: a literal URL in a template attribute breaks vue-tsc's code generation.
 const urlPlaceholder = 'https://';
+const { names: localeNames } = useContentLanguages();
 
 const networkLabels: Record<string, string> = {
     facebook: 'Facebook',
@@ -62,6 +66,8 @@ function submit(): void {
 function error(key: string): string | undefined {
     return (form.errors as Record<string, string | undefined>)[key];
 }
+
+useFormGuard(form);
 </script>
 
 <template>
@@ -99,7 +105,8 @@ function error(key: string): string | undefined {
                                 />
                             </FormField>
                             <FormField
-                                label="Slug"
+                                label="Web address (slug)"
+                                help="The last part of the page address, e.g. heavy-rain-in-dhaka. Leave empty to make it from the title. If you change it later, old links forward to the new address."
                                 :input-id="`slug-${locale}`"
                                 :error="error(`translations.${locale}.slug`)"
                             >
@@ -109,6 +116,12 @@ function error(key: string): string | undefined {
                                     class="w-full"
                                     placeholder="automatic"
                                     :lang="locale"
+                                />
+                                <SlugChangeNote
+                                    :original="
+                                        props.initial.translations[locale]?.slug
+                                    "
+                                    :current="form.translations[locale].slug"
                                 />
                             </FormField>
                             <FormField
@@ -125,11 +138,7 @@ function error(key: string): string | undefined {
                                         form.translations[locale].designation
                                     "
                                     class="w-full"
-                                    :placeholder="
-                                        locale === 'bn'
-                                            ? 'নিজস্ব প্রতিবেদক'
-                                            : 'Staff Reporter'
-                                    "
+                                    :placeholder="`Designation in ${localeNames[locale] ?? locale}`"
                                     :lang="locale"
                                 />
                             </FormField>

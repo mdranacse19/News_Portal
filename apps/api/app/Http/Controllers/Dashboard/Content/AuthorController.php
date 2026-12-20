@@ -22,10 +22,12 @@ class AuthorController extends Controller
         Gate::authorize('viewAny', Author::class);
 
         $search = $request->string('search')->trim()->value();
+        $trashed = $request->boolean('trashed');
 
         $authors = Author::query()
             ->with(['translations', 'photo', 'user:id,name'])
             ->withCount('articles')
+            ->when($trashed, fn ($query) => $query->onlyTrashed())
             ->searchTranslations($search)
             ->latest('id')
             ->paginate(20)
@@ -42,7 +44,7 @@ class AuthorController extends Controller
 
         return Inertia::render('dashboard/authors/Index', [
             'authors' => $authors,
-            'filters' => ['search' => $search],
+            'filters' => ['search' => $search, 'trashed' => $trashed],
         ]);
     }
 
@@ -108,9 +110,23 @@ class AuthorController extends Controller
     {
         Gate::authorize('delete', $author);
 
+        // Free the staff account so it can get a new profile while this one is in trash.
+        $author->forceFill(['user_id' => null])->save();
         $author->delete();
 
-        $this->toast('Author was deleted. Their articles are kept without a byline.');
+        $this->toast('Author was moved to trash. Their stories stay online without a byline until you restore them.');
+
+        return back();
+    }
+
+    public function restore(int $id): RedirectResponse
+    {
+        $author = Author::onlyTrashed()->findOrFail($id);
+        Gate::authorize('restore', $author);
+
+        $author->restore();
+
+        $this->toast('Author was restored. Link a staff account again if needed.');
 
         return back();
     }

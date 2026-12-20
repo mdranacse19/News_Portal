@@ -25,7 +25,7 @@ defineProps<{
 <template>
     <Head :title="`Edit ${banner.title}`" />
 
-    <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
+    <div class="admin-page">
         <Heading :title="`Edit ${banner.title}`" />
         <BannerForm
             :action="update(banner.id)"

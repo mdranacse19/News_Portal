@@ -24,7 +24,7 @@ defineProps<{
 <template>
     <Head title="New role" />
 
-    <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
+    <div class="admin-page">
         <Heading
             title="New role"
             description="Give the role a name and choose what its users may do."

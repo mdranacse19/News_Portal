@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RemembersOldSlugs;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -15,5 +16,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 class AuthorTranslation extends Model
 {
+    use RemembersOldSlugs;
+
     protected $fillable = ['locale', 'name', 'slug', 'designation', 'bio'];
 }

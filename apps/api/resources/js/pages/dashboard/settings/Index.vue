@@ -38,7 +38,7 @@ const labels: Record<SettingsGroup, { label: string; icon: string }> = {
     social: { label: 'Social', icon: 'pi pi-share-alt' },
     analytics: { label: 'Analytics', icon: 'pi pi-chart-line' },
     adsense: { label: 'AdSense', icon: 'pi pi-google' },
-    seo: { label: 'SEO defaults', icon: 'pi pi-search' },
+    seo: { label: 'Search and sharing', icon: 'pi pi-search' },
 };
 
 function canEdit(group: SettingsGroup): boolean {
@@ -49,10 +49,10 @@ function canEdit(group: SettingsGroup): boolean {
 <template>
     <Head title="Site settings" />
 
-    <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
+    <div class="admin-page">
         <Heading
             title="Site settings"
-            description="Contact details, social links, analytics, AdSense and SEO defaults."
+            description="Contact details, social links, analytics, AdSense, and how the site looks in search and social media."
         />
 
         <Tabs :value="groups[0]">

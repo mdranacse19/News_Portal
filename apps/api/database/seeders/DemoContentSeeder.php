@@ -15,7 +15,6 @@ use App\Models\MediaFile;
 use App\Models\Tag;
 use App\Models\User;
 use App\Services\Content\ArticleService;
-use App\Services\Media\ImageVariantGenerator;
 use App\Services\Media\MediaUploader;
 use App\Support\Slug;
 use Illuminate\Database\Seeder;
@@ -414,7 +413,7 @@ class DemoContentSeeder extends Seeder
     }
 
     /**
-     * A generated 1600x900 JPEG (colour gradient and a few shapes) so layouts have real images.
+     * A generated 1600x900 WebP (colour gradient and a few shapes) so layouts have real images.
      */
     private function image(int $seed, int $hue, string $alt): MediaFile
     {
@@ -437,15 +436,10 @@ class DemoContentSeeder extends Seeder
         }
 
         $path = (string) tempnam(sys_get_temp_dir(), 'demo');
-        imagejpeg($canvas, $path, 86);
+        imagewebp($canvas, $path, 86);
 
-        $file = new UploadedFile($path, "demo-{$seed}.jpg", 'image/jpeg', null, true);
+        $file = new UploadedFile($path, "demo-{$seed}.webp", 'image/webp', null, true);
         $media = app(MediaUploader::class)->store($file, null, ['alt' => ['bn' => 'নমুনা ছবি', 'en' => $alt]]);
-
-        // Without a worker the queued variant job would never run, so build them now.
-        if (config('queue.default') !== 'sync') {
-            app(ImageVariantGenerator::class)->generate($media);
-        }
 
         @unlink($path);
 

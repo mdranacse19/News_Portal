@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDateTime } from '@/lib/datetime';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { ExternalLink, Flame, Plus, Radio, Siren } from '@lucide/vue';
 import Button from 'primevue/button';
@@ -19,7 +20,7 @@ import Heading from '@/components/Heading.vue';
 import { dashboard } from '@/routes';
 import { edit as editArticle } from '@/routes/articles';
 import breakingRoutes from '@/routes/breaking-news';
-import type { Option } from '@/types/content';
+import type { Option, PreviewText } from '@/types/content';
 
 defineOptions({
     layout: {
@@ -66,6 +67,7 @@ const props = defineProps<{
     articles: ArticleOption[];
     severities: Option<string>[];
     tickerSettings: TickerSettings;
+    previewText: PreviewText;
     can: {
         create: boolean;
         update: boolean;
@@ -134,13 +136,30 @@ const sourceModes = [
     { label: 'Link Published Story', value: 'article' },
 ];
 
-const ttlChoices = [
-    { label: '2 hours', value: 2 },
-    { label: '6 hours', value: 6 },
-    { label: '12 hours', value: 12 },
-    { label: '24 hours', value: 24 },
+const baseTtlChoices = [
+    { label: '2 hours from now', value: 2 },
+    { label: '6 hours from now', value: 6 },
+    { label: '12 hours from now', value: 12 },
+    { label: '24 hours from now', value: 24 },
     { label: 'Until turned off', value: 0 },
 ];
+
+function hasFutureExpiry(row: BreakingRow | null): boolean {
+    return !!row?.expires_at && new Date(row.expires_at).getTime() > Date.now();
+}
+
+// Editing keeps the current expiry unless the editor picks a new one.
+const ttlChoices = computed(() =>
+    hasFutureExpiry(editing.value)
+        ? [
+              {
+                  label: `Keep current (until ${formatDateTime(editing.value!.expires_at!)})`,
+                  value: -1,
+              },
+              ...baseTtlChoices,
+          ]
+        : baseTtlChoices,
+);
 
 const placementOptions = [
     { label: 'Every public page', value: 'all_pages' },
@@ -204,7 +223,7 @@ function openEdit(row: BreakingRow): void {
         external_url: row.external_url ?? '',
         open_in_new_tab: row.open_in_new_tab,
         is_active: row.is_active,
-        ttl_hours: row.expires_at ? 6 : 0,
+        ttl_hours: hasFutureExpiry(row) ? -1 : row.expires_at ? 6 : 0,
         headlines: Object.fromEntries(
             locales.value.map((loc) => [
                 loc,
@@ -328,10 +347,10 @@ function error(key: string): string | undefined {
 <template>
     <Head title="Breaking Desk" />
 
-    <div class="flex flex-1 flex-col gap-5 p-4 md:p-6">
-        <div class="flex flex-wrap items-start justify-between gap-4">
+    <div class="admin-page">
+        <div class="admin-page__header">
             <Heading
-                title="Breaking News Desk"
+                title="Breaking Desk"
                 description="Publish urgent flash headlines or promote live articles to the public breaking-news bar with automatic expiration."
             />
             <div v-if="can.create" class="flex flex-wrap items-center gap-2">
@@ -351,6 +370,51 @@ function error(key: string): string | undefined {
                 />
             </div>
         </div>
+
+        <details
+            class="admin-panel group px-4 py-3 text-sm [&_summary::-webkit-details-marker]:hidden"
+        >
+            <summary
+                class="flex cursor-pointer list-none items-center gap-2 font-medium"
+            >
+                <i class="pi pi-question-circle text-info" aria-hidden="true" />
+                How does a story get into the breaking ticker?
+                <i
+                    class="pi pi-chevron-down ml-auto text-xs transition group-open:rotate-180"
+                    aria-hidden="true"
+                />
+            </summary>
+            <div class="mt-3 grid gap-3 text-muted-foreground md:grid-cols-3">
+                <div>
+                    <p class="font-medium text-foreground">
+                        1. “Breaking news” switch on a story
+                    </p>
+                    <p>
+                        In the story editor. Once the story is live it appears
+                        here automatically for 12 hours.
+                    </p>
+                </div>
+                <div>
+                    <p class="font-medium text-foreground">
+                        2. Articles list → “Mark breaking”
+                    </p>
+                    <p>The same switch for several stories at once.</p>
+                </div>
+                <div>
+                    <p class="font-medium text-foreground">3. This desk</p>
+                    <p>
+                        “Link article” promotes any live story; “Publish flash
+                        alert” posts a short headline without a story. Here you
+                        also change how long an item stays, its order, or switch
+                        it off early.
+                    </p>
+                </div>
+            </div>
+            <p class="mt-3 text-xs text-muted-foreground">
+                Everything ends up in one list below. Turning an item off here
+                does not unpublish its story.
+            </p>
+        </details>
 
         <section class="admin-panel">
             <header class="admin-panel__head admin-panel__head--split">
@@ -390,13 +454,15 @@ function error(key: string): string | undefined {
             <div class="admin-panel__body space-y-4">
                 <div
                     v-if="currentPreview && settingsForm.enabled"
-                    class="flex items-center justify-between gap-3 rounded-lg bg-[#b80000] px-4 py-2.5 text-white shadow-2xs"
+                    class="flex items-center justify-between gap-3 rounded-lg bg-primary px-4 py-2.5 text-white shadow-2xs"
                 >
                     <div class="flex min-w-0 items-center gap-3">
                         <span
-                            class="shrink-0 rounded-xs bg-white px-2 py-0.5 text-[11px] font-bold tracking-wide text-[#b80000] uppercase"
+                            class="shrink-0 rounded-xs bg-white px-2 py-0.5 text-[11px] font-bold tracking-wide text-primary uppercase"
                         >
-                            {{ previewLang === 'bn' ? 'ব্রেকিং' : 'BREAKING' }}
+                            {{
+                                previewText[previewLang]?.breaking ?? 'Breaking'
+                            }}
                         </span>
                         <span class="truncate text-sm font-semibold">
                             {{ previewHeadline(currentPreview) }}
@@ -552,7 +618,7 @@ function error(key: string): string | undefined {
                                         <span>Linked story:</span>
                                         <Link
                                             :href="editArticle(data.article_id)"
-                                            class="font-medium text-[#b80000] hover:underline dark:text-red-400"
+                                            class="font-medium text-primary hover:underline"
                                         >
                                             #{{ data.article_id }}
                                         </Link>

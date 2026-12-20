@@ -21,7 +21,7 @@ export const EN_SLUG = 'rain-in-dhaka';
 export const BN_CATEGORY = 'জাতীয়';
 
 const image: ImagePayload = {
-    url: 'https://cdn.test/rain.jpg',
+    url: 'https://cdn.test/rain.webp',
     thumb: 'https://cdn.test/rain-thumb.webp',
     card: 'https://cdn.test/rain-card.webp',
     hero: 'https://cdn.test/rain-hero.webp',

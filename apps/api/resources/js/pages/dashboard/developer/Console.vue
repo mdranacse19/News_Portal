@@ -67,7 +67,7 @@ watch(active, (tab) => {
 <template>
     <Head :title="t('navigation.developer_console')" />
 
-    <div class="flex h-full flex-1 flex-col gap-4 overflow-x-auto p-4 md:p-6">
+    <div class="admin-page overflow-x-auto">
         <Heading
             :title="t('navigation.developer_console')"
             description="SQL, Artisan, database dumps, backups, logs and the audit trail. Every action is recorded."

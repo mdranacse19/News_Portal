@@ -24,6 +24,9 @@ const props = withDefaults(
 
 const element = ref<HTMLImageElement | null>(null);
 const pending = ref(false);
+const { areaSkeleton } = useLoader();
+// Until the picture has arrived the frame shimmers (or shows a spinner).
+const loaded = ref(false);
 
 const srcset = computed(() => {
     const image = props.image;
@@ -46,14 +49,25 @@ onMounted(() => {
     if (!props.priority && element.value && !element.value.complete) {
         pending.value = true;
     }
+
+    loaded.value = !props.image || !element.value || element.value.complete;
 });
+
+function onLoad(): void {
+    pending.value = false;
+    loaded.value = true;
+}
 </script>
 
 <template>
     <div
         class="relative overflow-hidden bg-wash"
+        :class="{ 'ld-skeleton': image && !loaded && areaSkeleton }"
         :style="{ aspectRatio: ratio }"
     >
+        <span v-if="image && !loaded && !areaSkeleton && !priority" class="absolute inset-0 flex items-center justify-center text-muted">
+            <LoaderSpinner size="sm" />
+        </span>
         <img
             v-if="image"
             ref="element"
@@ -68,7 +82,7 @@ onMounted(() => {
             decoding="async"
             class="absolute inset-0 h-full w-full object-cover"
             :class="{ 'opacity-0': pending, 'fade-in': !pending && !priority }"
-            @load="pending = false"
+            @load="onLoad"
         >
     </div>
 </template>

@@ -156,6 +156,7 @@ trait PermissionAttributes
             $children[] = [
                 'key' => $name,
                 'label' => Str::headline($ability),
+                'description' => self::abilityDescription($case, $ability),
                 'module_key' => $case->value,
             ];
         }
@@ -166,6 +167,33 @@ trait PermissionAttributes
             'description' => self::description($case),
             'children' => $children,
         ];
+    }
+
+    /**
+     * One-line explanation shown next to an ability in the role editor.
+     */
+    public static function abilityDescription(self $case, string $ability): string
+    {
+        return match ("{$case->value}_{$ability}") {
+            'article_update' => 'Edit their own stories.',
+            'article_update_any' => 'Edit stories written by anyone.',
+            'article_publish' => 'Publish, schedule and unpublish stories, and approve reporters\' changes.',
+            'article_feature' => 'Mark stories as Featured or Breaking.',
+            'media_upload' => 'Upload new files (and edit their own uploads).',
+            'media_update' => 'Edit details of any file in the library.',
+            'language_translate' => 'Edit the interface text on the public site.',
+            'user_password' => 'Set a new password for another user.',
+            'ai_assistant_access' => 'Use AI suggestions in the story editor.',
+            'ai_assistant_draft' => 'Write a full first draft from notes.',
+            'ai_assistant_manage' => 'Change the AI provider, keys and limits.',
+            default => match ($ability) {
+                'access' => 'See this section in the menu. Needed for everything below.',
+                'create' => 'Add new items.',
+                'update' => 'Make changes.',
+                'delete' => 'Delete items.',
+                default => '',
+            },
+        };
     }
 
     public static function module(self $case): string

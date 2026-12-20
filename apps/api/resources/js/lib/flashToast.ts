@@ -11,6 +11,17 @@ export function initializeFlashToast(): void {
             return;
         }
 
-        toast[data.type](data.message);
+        const action = data.action;
+
+        toast[data.type](data.message, {
+            duration: action ? 8000 : undefined,
+            action: action
+                ? {
+                      label: action.label,
+                      onClick: () =>
+                          window.open(action.url, '_blank', 'noopener'),
+                  }
+                : undefined,
+        });
     });
 }

@@ -28,7 +28,7 @@ defineProps<{
 <template>
     <Head :title="`Edit ${ad.name}`" />
 
-    <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
+    <div class="admin-page">
         <Heading
             :title="`Edit ${ad.name}`"
             :description="`${ad.impressions.toLocaleString()} impressions · ${ad.clicks.toLocaleString()} clicks`"

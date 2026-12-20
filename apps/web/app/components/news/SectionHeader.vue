@@ -40,7 +40,7 @@ withDefaults(
             :style="accentColor && tone !== 'dark' ? { color: accentColor } : undefined"
         >
             {{ $t('home.more') }}
-            <AppIcon name="chevronRight" :size="16" />
+            <AppIcon name="chevronRight" class="rtl:-scale-x-100" :size="16" />
         </NuxtLink>
     </div>
 </template>

@@ -207,6 +207,19 @@ export interface CustomLinkItem {
     label: Record<string, string | null>;
 }
 
+export type LoaderMode = 'both' | 'skeleton' | 'spinner';
+
+export type SpinnerStyle = 'ring' | 'dots' | 'pulse';
+
+export type SkeletonKind = 'home' | 'article' | 'list' | 'text';
+
+/** How the site shows loading (Appearance Studio → Loading). */
+export interface LoaderSettingsPayload {
+    mode: LoaderMode;
+    top_bar: boolean;
+    spinner: SpinnerStyle;
+}
+
 export interface AppearanceSettingsPayload {
     theme: {
         brand_color: string;
@@ -242,10 +255,17 @@ export interface AppearanceSettingsPayload {
         interval_ms: number;
         dismissible: boolean;
     };
+    loader?: LoaderSettingsPayload;
 }
 
 export interface SiteSettings {
-    contact: { email: string | null; phone: string | null; hours: string | null; chat_url: string | null };
+    contact: {
+        email: string | null;
+        phone: string | null;
+        hours: string | null;
+        hours_localized?: Record<string, string>;
+        chat_url: string | null;
+    };
     social: {
         facebook: string | null;
         x: string | null;
@@ -265,6 +285,27 @@ export interface SiteSettings {
     };
     appearance?: AppearanceSettingsPayload;
     breaking?: Record<string, ArticleCard[]>;
+    /** Footer links to Site Pages, per language. */
+    pages?: Record<string, SitePageLink[]>;
+}
+
+export interface SitePageLink {
+    key: string | null;
+    title: string;
+    url: string;
+}
+
+export interface PageResponse {
+    data: {
+        id: number;
+        key: string | null;
+        title: string;
+        slug: string;
+        body: string | null;
+        updated_at: string | null;
+        alternates: Record<string, string>;
+    };
+    meta: PageMeta;
 }
 
 export interface SiteResponse {

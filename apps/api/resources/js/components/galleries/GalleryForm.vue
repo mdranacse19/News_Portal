@@ -1,4 +1,10 @@
 <script setup lang="ts">
+import { useFormGuard } from '@/composables/useUnsavedChanges';
+import {
+    fromPickerDate,
+    newsroomTimeZoneLabel,
+    toPickerDate,
+} from '@/lib/datetime';
 import { Link, useForm, usePage } from '@inertiajs/vue3';
 import Button from 'primevue/button';
 import DatePicker from 'primevue/datepicker';
@@ -15,6 +21,7 @@ import MediaPicker from '@/components/media/MediaPicker.vue';
 import { clone } from '@/lib/utils';
 import { index as galleriesIndex } from '@/routes/galleries';
 import type { MediaItem, Translations } from '@/types/content';
+import SlugChangeNote from '@/components/content/SlugChangeNote.vue';
 
 export type GalleryType = 'photo' | 'video';
 
@@ -55,7 +62,7 @@ const statuses = [
 const initial = clone(props.initial);
 const form = useForm({
     ...initial,
-    published_at: initial.published_at ? new Date(initial.published_at) : null,
+    published_at: toPickerDate(initial.published_at),
 });
 
 const isPhoto = computed(() => form.type === 'photo');
@@ -111,10 +118,12 @@ function submit(): void {
     form.transform(({ cover: _cover, published_at, items, type, ...data }) => ({
         ...data,
         ...(props.action.method === 'post' ? { type } : {}),
-        published_at: published_at?.toISOString() ?? null,
+        published_at: fromPickerDate(published_at),
         items: items.map(({ media: _media, ...item }) => item),
     })).submit(props.action.method, props.action.url, { preserveScroll: true });
 }
+
+useFormGuard(form);
 </script>
 
 <template>
@@ -161,7 +170,8 @@ function submit(): void {
                                     />
                                 </FormField>
                                 <FormField
-                                    label="Slug"
+                                    label="Web address (slug)"
+                                    help="The last part of the page address, e.g. heavy-rain-in-dhaka. Leave empty to make it from the title. If you change it later, old links forward to the new address."
                                     :input-id="`slug-${locale}`"
                                     :error="
                                         error(`translations.${locale}.slug`)
@@ -173,6 +183,15 @@ function submit(): void {
                                         class="w-full"
                                         placeholder="automatic"
                                         :lang="locale"
+                                    />
+                                    <SlugChangeNote
+                                        :original="
+                                            props.initial.translations[locale]
+                                                ?.slug
+                                        "
+                                        :current="
+                                            form.translations[locale].slug
+                                        "
                                     />
                                 </FormField>
                                 <FormField
@@ -248,7 +267,7 @@ function submit(): void {
                         v-for="(item, index) in form.items"
                         :key="index"
                         class="flex gap-3 rounded-lg border border-border p-3"
-                        :class="{ 'border-red-500': itemError(index) }"
+                        :class="{ 'border-destructive': itemError(index) }"
                         data-test="gallery-item"
                     >
                         <div class="w-28 shrink-0 space-y-2">
@@ -312,7 +331,7 @@ function submit(): void {
                             />
                             <small
                                 v-if="itemError(index)"
-                                class="block text-xs text-red-600"
+                                class="block text-xs text-destructive"
                                 >{{ itemError(index) }}</small
                             >
                         </div>
@@ -372,7 +391,7 @@ function submit(): void {
                     label="Publish date"
                     input-id="published_at"
                     :error="form.errors.published_at"
-                    hint="Defaults to now when published."
+                    :hint="`${newsroomTimeZoneLabel()}. Defaults to now when published.`"
                 >
                     <DatePicker
                         v-model="form.published_at"

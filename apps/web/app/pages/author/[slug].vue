@@ -12,6 +12,7 @@ const { data, error } = await useApiData<AuthorResponse>(
 );
 
 throwIfFailed(error);
+await redirectIfMoved(data.value?.data.alternates);
 
 const absolute = useSiteUrl();
 

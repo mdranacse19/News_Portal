@@ -15,7 +15,7 @@ const { t, locale } = useI18n();
 const site = useSite();
 
 const home = computed(() => data.value?.data);
-const siteName = computed(() => site.value?.appearance?.theme.site_name?.[locale.value] || t('site.name'));
+const siteName = useSiteName();
 const breakingConfig = computed(() => site.value?.appearance?.breaking);
 
 const breakingArticles = computed(() => {
@@ -103,7 +103,7 @@ const trendingStories = computed(() => (home.value?.popular ?? []).slice(0, 5));
                     class="grid gap-6 border-b border-rule py-6 md:py-8 lg:grid-cols-12"
                 >
                     <h2 id="top-stories" class="sr-only">{{ t('home.topStories') }}</h2>
-                    <div class="order-2 grid content-start gap-5 sm:grid-cols-2 lg:order-1 lg:col-span-3 lg:grid-cols-1 lg:border-r lg:border-rule lg:pr-5">
+                    <div class="order-2 grid content-start gap-5 sm:grid-cols-2 lg:order-1 lg:col-span-3 lg:grid-cols-1 lg:border-e lg:border-rule lg:pe-5">
                         <NewsArticleCard
                             v-for="article in stories.supporting.slice(0, 2)"
                             :key="article.id"
@@ -119,7 +119,7 @@ const trendingStories = computed(() => (home.value?.popular ?? []).slice(0, 5));
                         class="order-1 lg:order-2 lg:col-span-6"
                         data-test="lead"
                     />
-                    <div class="order-3 grid content-start gap-5 sm:grid-cols-2 lg:col-span-3 lg:grid-cols-1 lg:border-l lg:border-rule lg:pl-5">
+                    <div class="order-3 grid content-start gap-5 sm:grid-cols-2 lg:col-span-3 lg:grid-cols-1 lg:border-s lg:border-rule lg:ps-5">
                         <NewsArticleCard
                             v-for="article in stories.supporting.slice(2, 5)"
                             :key="article.id"
@@ -145,12 +145,12 @@ const trendingStories = computed(() => (home.value?.popular ?? []).slice(0, 5));
                             class="lg:col-span-2"
                             data-test="lead"
                         />
-                        <div class="flex flex-col justify-between gap-3 lg:border-l lg:border-rule lg:pl-6">
+                        <div class="flex flex-col justify-between gap-3 lg:border-s lg:border-rule lg:ps-6">
                             <button
                                 v-for="(slide, idx) in heroSlides"
                                 :key="slide.id"
                                 type="button"
-                                class="border-l-4 px-3 py-2.5 text-left transition-colors"
+                                class="border-s-4 px-3 py-2.5 text-start transition-colors"
                                 :class="
                                     idx === activeSlide
                                         ? 'border-brand bg-wash text-ink'
@@ -205,7 +205,7 @@ const trendingStories = computed(() => (home.value?.popular ?? []).slice(0, 5));
                         class="lg:col-span-2"
                         data-test="lead"
                     />
-                    <div class="grid content-start gap-5 sm:grid-cols-2 lg:grid-cols-1 lg:border-l lg:border-rule lg:pl-6">
+                    <div class="grid content-start gap-5 sm:grid-cols-2 lg:grid-cols-1 lg:border-s lg:border-rule lg:ps-6">
                         <NewsArticleCard
                             v-for="(article, index) in stories.supporting"
                             :key="article.id"

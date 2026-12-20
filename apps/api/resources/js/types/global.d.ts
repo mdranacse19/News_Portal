@@ -1,11 +1,12 @@
 import type { Directive } from 'vue';
 import type { Auth, ContentSettings } from '@/types/auth';
-import type { AiSettings } from '@/types/content';
+import type { AiSettings, LoaderSettings } from '@/types/content';
 
 export type SharedNavCounts = {
     review: number;
     breaking: number;
     unreadMessages: number;
+    notifications: number;
 };
 
 // Extend ImportMeta interface for Vite...
@@ -25,9 +26,11 @@ declare module '@inertiajs/core' {
     export interface InertiaConfig {
         sharedPageProps: {
             name: string;
+            timezone: string;
             auth: Auth;
             content: ContentSettings;
             ai?: AiSettings;
+            loader?: LoaderSettings;
             navCounts?: SharedNavCounts;
             sidebarOpen: boolean;
             [key: string]: unknown;

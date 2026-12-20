@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\MediaFile;
 use App\Services\Health\HealthChecker;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -14,6 +15,9 @@ Schedule::command('articles:publish-scheduled')->everyMinute()->withoutOverlappi
 
 // Redis keeps an index per cache tag; drop entries for keys that already expired.
 Schedule::command('cache:prune-stale-tags')->hourly();
+
+// Media left in Trash longer than MediaFile::TRASH_DAYS is removed for good (files included).
+Schedule::command('model:prune', ['--model' => [MediaFile::class]])->daily()->withoutOverlapping();
 
 // Keeps the home page and sitemaps warm between purges (shorter than the cache TTL).
 Schedule::command('cache:warm-public')->everyFourMinutes()->withoutOverlapping()->runInBackground();

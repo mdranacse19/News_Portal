@@ -23,7 +23,7 @@ import Dialog from 'primevue/dialog';
 import InputText from 'primevue/inputtext';
 import Message from 'primevue/message';
 import { useConfirm } from 'primevue/useconfirm';
-import { useToast } from 'primevue/usetoast';
+import { useToast } from '@/composables/useToast';
 import { onMounted, ref } from 'vue';
 
 const props = defineProps<{ tools: ConsoleTools }>();

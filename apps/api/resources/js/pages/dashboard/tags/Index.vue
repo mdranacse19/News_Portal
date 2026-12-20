@@ -8,17 +8,20 @@ import IconField from 'primevue/iconfield';
 import InputIcon from 'primevue/inputicon';
 import InputText from 'primevue/inputtext';
 import { useConfirm } from 'primevue/useconfirm';
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import FormField from '@/components/content/FormField.vue';
 import Heading from '@/components/Heading.vue';
 import { emptyTranslations } from '@/composables/useTranslationsForm';
 import { useTableQuery } from '@/composables/useTableQuery';
 import { hasPermission } from '@/lib/authorization';
 import { dashboard } from '@/routes';
-import { destroy, index, store, update } from '@/routes/tags';
+import { destroy, index, restore, store, update } from '@/routes/tags';
 import type { Translations } from '@/types/content';
 import type { Paginated } from '@/types/pagination';
 import { clone } from '@/lib/utils';
+import EmptyState from '@/components/content/EmptyState.vue';
+import TrashToggle from '@/components/content/TrashToggle.vue';
+import SlugChangeNote from '@/components/content/SlugChangeNote.vue';
 
 defineOptions({
     layout: {
@@ -37,16 +40,19 @@ type TagRow = {
 
 const props = defineProps<{
     tags: Paginated<TagRow>;
-    filters: { search: string | null };
+    filters: { search: string | null; trashed: boolean };
 }>();
 
 const page = usePage();
 const locales = page.props.content.locales;
 const localeNames = page.props.content.localeNames;
 const confirm = useConfirm();
-const { search, onPage } = useTableQuery(() => index().url, {
+const { search, onPage, setFilter } = useTableQuery(() => index().url, {
     search: props.filters.search,
+    trashed: props.filters.trashed,
 });
+const trashed = ref(props.filters.trashed);
+watch(trashed, (value) => setFilter('trashed', value));
 
 const dialogOpen = ref(false);
 const editing = ref<TagRow | null>(null);
@@ -76,10 +82,10 @@ function remove(tag: TagRow): void {
     const name = Object.values(tag.translations).find((t) => t.name)?.name;
 
     confirm.require({
-        header: 'Delete tag',
-        message: `Delete “${name}”? It is removed from ${tag.articles_count} article(s).`,
+        header: 'Move tag to trash',
+        message: `Move “${name}” to trash? It is hidden from ${tag.articles_count} story(ies) until you restore it from Show trash.`,
         icon: 'pi pi-exclamation-triangle',
-        acceptProps: { label: 'Delete', severity: 'danger' },
+        acceptProps: { label: 'Move to trash', severity: 'danger' },
         rejectProps: { label: 'Cancel', severity: 'secondary', text: true },
         accept: () =>
             router.delete(destroy(tag.id).url, { preserveScroll: true }),
@@ -94,8 +100,8 @@ function error(key: string): string | undefined {
 <template>
     <Head title="Tags" />
 
-    <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
-        <div class="flex flex-wrap items-start justify-between gap-4">
+    <div class="admin-page">
+        <div class="admin-page__header">
             <Heading
                 title="Tags"
                 description="Topics that link related stories, e.g. নির্বাচন / Election."
@@ -122,16 +128,34 @@ function error(key: string): string | undefined {
                     @page="onPage"
                 >
                     <template #header>
-                        <IconField>
-                            <InputIcon class="pi pi-search" />
-                            <InputText
-                                v-model="search"
-                                placeholder="Search tags"
-                                size="small"
-                            />
-                        </IconField>
+                        <div
+                            class="flex flex-wrap items-center justify-between gap-3"
+                        >
+                            <IconField>
+                                <InputIcon class="pi pi-search" />
+                                <InputText
+                                    v-model="search"
+                                    placeholder="Search tags"
+                                    size="small"
+                                />
+                            </IconField>
+                            <TrashToggle v-model="trashed" />
+                        </div>
                     </template>
-                    <template #empty>No tags found.</template>
+                    <template #empty>
+                        <EmptyState
+                            v-if="filters.trashed"
+                            icon="pi-trash"
+                            title="Trash is empty"
+                            text="Deleted tags wait here until you restore them."
+                        />
+                        <EmptyState
+                            v-else
+                            icon="pi-tags"
+                            title="No tags match"
+                            text="Tags group stories about the same topic (for example “Budget 2027”). They are usually added while writing a story."
+                        />
+                    </template>
 
                     <Column
                         v-for="locale in locales"
@@ -160,7 +184,27 @@ function error(key: string): string | undefined {
                             ><span class="sr-only">Actions</span></template
                         >
                         <template #body="{ data }">
-                            <div class="flex justify-end gap-1">
+                            <div
+                                v-if="filters.trashed"
+                                class="flex justify-end gap-1"
+                            >
+                                <Button
+                                    v-if="hasPermission('tag_delete')"
+                                    icon="pi pi-replay"
+                                    size="small"
+                                    text
+                                    rounded
+                                    aria-label="Restore"
+                                    @click="
+                                        router.post(
+                                            restore(data.id).url,
+                                            {},
+                                            { preserveScroll: true },
+                                        )
+                                    "
+                                />
+                            </div>
+                            <div v-else class="flex justify-end gap-1">
                                 <Button
                                     v-if="hasPermission('tag_update')"
                                     icon="pi pi-pencil"
@@ -212,7 +256,8 @@ function error(key: string): string | undefined {
                         />
                     </FormField>
                     <FormField
-                        label="Slug"
+                        label="Web address (slug)"
+                        help="The last part of the page address, e.g. heavy-rain-in-dhaka. Leave empty to make it from the title. If you change it later, old links forward to the new address."
                         :input-id="`tag-slug-${locale}`"
                         :error="error(`translations.${locale}.slug`)"
                     >
@@ -222,6 +267,10 @@ function error(key: string): string | undefined {
                             class="w-full"
                             placeholder="automatic"
                             :lang="locale"
+                        />
+                        <SlugChangeNote
+                            :original="editing?.translations[locale]?.slug"
+                            :current="form.translations[locale].slug"
                         />
                     </FormField>
                 </div>

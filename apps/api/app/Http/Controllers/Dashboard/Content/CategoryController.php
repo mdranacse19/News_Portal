@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Dashboard\Content;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CategoryRequest;
+use App\Models\Article;
 use App\Models\Category;
 use App\Models\CategoryTranslation;
+use App\Services\PublicApi\PublicCache;
 use App\Support\Locales;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
@@ -96,7 +98,7 @@ class CategoryController extends Controller
         return to_route('categories.index');
     }
 
-    public function destroy(Category $category): RedirectResponse
+    public function destroy(Request $request, Category $category): RedirectResponse
     {
         Gate::authorize('delete', $category);
 
@@ -108,15 +110,33 @@ class CategoryController extends Controller
 
         $articles = $category->articles()->count();
 
-        if ($articles > 0) {
-            $this->toast("Move its {$articles} article(s) to another category first.", 'error');
+        if ($articles === 0) {
+            $category->delete();
+            $this->toast("{$this->name($category)} was moved to trash.");
 
             return back();
         }
 
-        $category->delete();
+        $target = Category::query()
+            ->whereKey($request->integer('move_to'))
+            ->whereKeyNot($category->id)
+            ->first();
 
-        $this->toast("{$this->name($category)} was moved to trash.");
+        if ($target === null) {
+            $this->toast("Choose where its {$articles} ".str('story')->plural($articles).' should go first.', 'error');
+
+            return back();
+        }
+
+        DB::transaction(function () use ($category, $target): void {
+            Article::withTrashed()->where('category_id', $category->id)->update(['category_id' => $target->id]);
+            $category->delete();
+        });
+
+        app(PublicCache::class)->flush([PublicCache::ROOT]);
+
+        $stories = $articles === 1 ? 'Its story now appears' : "Its {$articles} stories now appear";
+        $this->toast("{$this->name($category)} was moved to trash. {$stories} under {$this->name($target)}.");
 
         return back();
     }

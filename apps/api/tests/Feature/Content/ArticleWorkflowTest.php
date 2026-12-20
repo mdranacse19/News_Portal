@@ -195,15 +195,35 @@ test('scheduling needs a future time and the scheduler publishes it', function (
         ->and($article->isPublished())->toBeTrue();
 });
 
-test('unpublishing returns an article to draft', function () {
+test('unpublishing returns an article to draft and keeps its first publication date', function () {
     $article = Article::factory()->published()->create();
+    $firstPublished = $article->published_at;
 
     $this->actingAs(makeUser(RoleService::EDITOR))
         ->put(route('articles.update', $article), articlePayload(['status' => 'draft']))
         ->assertSessionHasNoErrors();
 
     expect($article->refresh()->status)->toBe(ArticleStatus::DRAFT)
-        ->and($article->published_at)->toBeNull();
+        ->and($article->isPublished())->toBeFalse()
+        ->and(Article::query()->published()->count())->toBe(0)
+        ->and($article->published_at?->toIso8601String())->toBe($firstPublished?->toIso8601String());
+
+    $this->actingAs(makeUser(RoleService::EDITOR))
+        ->put(route('articles.update', $article), articlePayload(['status' => 'published']))
+        ->assertSessionHasNoErrors();
+
+    expect($article->refresh()->published_at?->toIso8601String())->toBe($firstPublished?->toIso8601String());
+});
+
+test('a language tab with content but no headline is rejected instead of dropped', function () {
+    $payload = articlePayload();
+    $payload['translations']['en']['title'] = '';
+
+    $this->actingAs(makeUser(RoleService::REPORTER))
+        ->post(route('articles.store'), $payload)
+        ->assertSessionHasErrors(['translations.en.title']);
+
+    expect(Article::query()->count())->toBe(0);
 });
 
 test('tags are attached and new ones created from the editor', function () {

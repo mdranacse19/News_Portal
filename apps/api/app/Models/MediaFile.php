@@ -4,10 +4,14 @@ namespace App\Models;
 
 use App\Enums\MediaType;
 use App\Support\Locales;
+use Carbon\CarbonImmutable;
 use Database\Factories\MediaFileFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Prunable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -27,11 +31,15 @@ use Illuminate\Support\Facades\Storage;
  * @property array<string, string>|null $variants
  * @property string|null $hash
  * @property int|null $uploaded_by
+ * @property CarbonImmutable|null $deleted_at
  */
 class MediaFile extends Model
 {
     /** @use HasFactory<MediaFileFactory> */
     use HasFactory;
+
+    use Prunable;
+    use SoftDeletes;
 
     protected $fillable = [
         'disk', 'path', 'type', 'original_name', 'mime_type', 'extension', 'size',
@@ -51,11 +59,57 @@ class MediaFile extends Model
         ];
     }
 
+    /** Days a file stays in Trash before it is removed for good. */
+    public const TRASH_DAYS = 30;
+
     protected static function booted(): void
     {
-        static::deleted(function (MediaFile $media): void {
+        static::forceDeleted(function (MediaFile $media): void {
             Storage::disk($media->disk)->delete([$media->path, ...array_values($media->variants ?? [])]);
         });
+    }
+
+    /**
+     * @return Builder<static>
+     */
+    public function prunable(): Builder
+    {
+        return static::query()->onlyTrashed()->where('deleted_at', '<=', now()->subDays(self::TRASH_DAYS));
+    }
+
+    /**
+     * Where this file is used, so editors see the impact before deleting it.
+     *
+     * @return array{stories: int, galleries: int, other: int}
+     */
+    public function usage(): array
+    {
+        $paths = array_values(array_filter([$this->path, ...array_values($this->variants ?? [])]));
+
+        $stories = Article::withTrashed()
+            ->where(function (Builder $query) use ($paths): void {
+                $query->where('featured_media_id', $this->id)
+                    ->orWhere('video_media_id', $this->id)
+                    ->orWhereHas('translations', function (Builder $translation) use ($paths): void {
+                        $translation->where(function (Builder $body) use ($paths): void {
+                            foreach ($paths as $path) {
+                                $body->orWhere('body', 'like', '%'.$path.'%');
+                            }
+                        });
+                    });
+            })
+            ->count();
+
+        $galleries = Gallery::withTrashed()
+            ->where(fn (Builder $query) => $query->where('cover_media_id', $this->id)
+                ->orWhereHas('items', fn (Builder $item) => $item->where('media_file_id', $this->id)))
+            ->count();
+
+        $other = Author::query()->where('photo_media_id', $this->id)->count()
+            + Banner::query()->where('media_file_id', $this->id)->count()
+            + Advertisement::query()->where('media_file_id', $this->id)->count();
+
+        return ['stories' => $stories, 'galleries' => $galleries, 'other' => $other];
     }
 
     /**
@@ -117,11 +171,14 @@ class MediaFile extends Model
     }
 
     /**
+     * @param  User|null  $viewer  adds `can_update` for the media library
      * @return array<string, mixed>
      */
-    public function toAdminArray(): array
+    public function toAdminArray(?User $viewer = null): array
     {
-        return [
+        $extra = $viewer ? ['can_update' => $viewer->can('update', $this)] : [];
+
+        return $extra + [
             'id' => $this->id,
             'type' => $this->type->value,
             'url' => $this->url(),

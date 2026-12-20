@@ -3,18 +3,34 @@ import Aura from '@primeuix/themes/aura';
 import { definePreset } from '@primeuix/themes';
 import PrimeVue from 'primevue/config';
 import ConfirmationService from 'primevue/confirmationservice';
-import ToastService from 'primevue/toastservice';
 import Tooltip from 'primevue/tooltip';
 import 'primeicons/primeicons.css';
+import '../css/loader.css';
 import { initializeTheme } from '@/composables/useAppearance';
 import AppLayout from '@/layouts/AppLayout.vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { initializeFlashToast } from '@/lib/flashToast';
 
-// Unified Newsroom Crimson brand preset (replaces Aura's default emerald).
+// Editorial newsroom preset: crimson brand, warm paper neutrals, 6px controls.
 const NewsPreset = definePreset(Aura, {
+    primitive: {
+        borderRadius: {
+            none: '0',
+            xs: '2px',
+            sm: '4px',
+            md: '6px',
+            lg: '8px',
+            xl: '12px',
+        },
+    },
     semantic: {
+        focusRing: {
+            width: '2px',
+            style: 'solid',
+            color: '{primary.color}',
+            offset: '2px',
+        },
         primary: {
             50: '#fef2f2',
             100: '#fee2e2',
@@ -30,6 +46,20 @@ const NewsPreset = definePreset(Aura, {
         },
         colorScheme: {
             light: {
+                surface: {
+                    0: '#ffffff',
+                    50: '#faf9f7',
+                    100: '#f3f1ed',
+                    200: '#e6e2dc',
+                    300: '#d4cfc7',
+                    400: '#a8a29a',
+                    500: '#78736c',
+                    600: '#5f6670',
+                    700: '#3f444b',
+                    800: '#26292e',
+                    900: '#16181b',
+                    950: '#0d0f11',
+                },
                 primary: {
                     color: '{primary.600}',
                     contrastColor: '#ffffff',
@@ -38,6 +68,20 @@ const NewsPreset = definePreset(Aura, {
                 },
             },
             dark: {
+                surface: {
+                    0: '#ffffff',
+                    50: '#f4f4f5',
+                    100: '#e4e4e7',
+                    200: '#c9ced6',
+                    300: '#a1a7b0',
+                    400: '#7d848e',
+                    500: '#5f6670',
+                    600: '#3f444b',
+                    700: '#2f333a',
+                    800: '#22262c',
+                    900: '#1a1d21',
+                    950: '#121417',
+                },
                 primary: {
                     color: '{primary.500}',
                     contrastColor: '#ffffff',
@@ -91,7 +135,6 @@ void createInertiaApp({
                 },
             },
         })
-            .use(ToastService)
             .use(ConfirmationService)
             .directive('tooltip', Tooltip);
 
@@ -104,7 +147,7 @@ void createInertiaApp({
         });
     },
     progress: {
-        color: '#b80000',
+        color: '#e5484d',
     },
 });
 

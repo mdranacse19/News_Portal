@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useFormGuard } from '@/composables/useUnsavedChanges';
 import { useForm } from '@inertiajs/vue3';
 import Checkbox from 'primevue/checkbox';
 import InputText from 'primevue/inputtext';
@@ -41,6 +42,8 @@ function error(key: string): string | undefined {
 function submit(): void {
     form.put(update('adsense').url, { preserveScroll: true });
 }
+
+useFormGuard(form);
 </script>
 
 <template>
@@ -60,7 +63,8 @@ function submit(): void {
             label="Publisher ID"
             input-id="publisher_id"
             :error="form.errors.publisher_id"
-            hint="Looks like ca-pub-1234567890123456."
+            hint="Looks like ca-pub-1234567890123456. The public site publishes the matching ads.txt file at /ads.txt automatically."
+            help="In AdSense, open Account → Settings → Account information and copy the Publisher ID."
         >
             <InputText
                 id="publisher_id"
@@ -91,8 +95,10 @@ function submit(): void {
         <fieldset class="space-y-2">
             <legend class="text-sm font-medium">Ad unit per placement</legend>
             <p class="text-xs text-muted-foreground">
-                Optional slot IDs. A placement with a slot shows AdSense when no
-                live direct ad or banner fills it.
+                Optional. In AdSense go to Ads → By ad unit, create a display
+                unit and copy its number (data-ad-slot). Each place on the site
+                shows, in order: a live direct ad, then a live banner, then
+                AdSense.
             </p>
             <div class="grid gap-3 md:grid-cols-2">
                 <FormField

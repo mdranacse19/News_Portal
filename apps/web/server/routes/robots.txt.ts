@@ -4,14 +4,12 @@
  */
 export default defineEventHandler((event) => {
     const config = useRuntimeConfig();
+    const prefixes = ['', ...siteLanguages().filter((language) => language.code !== defaultLocaleCode()).map((language) => `/${language.code}`)];
     const lines = config.public.indexable
         ? [
               'User-agent: *',
               'Allow: /',
-              'Disallow: /preview/',
-              'Disallow: /en/preview/',
-              'Disallow: /search',
-              'Disallow: /en/search',
+              ...prefixes.flatMap((prefix) => [`Disallow: ${prefix}/preview/`, `Disallow: ${prefix}/search`]),
               '',
               `Sitemap: ${siteUrl()}/sitemap.xml`,
           ]

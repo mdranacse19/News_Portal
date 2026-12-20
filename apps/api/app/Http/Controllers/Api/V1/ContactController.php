@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Requests\Api\ContactRequest;
 use App\Models\ContactMessage;
 use App\Notifications\ContactMessageReceived;
+use App\Support\InterfaceCatalog;
 use App\Support\SiteSettings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Notification;
@@ -12,6 +13,7 @@ use Illuminate\Support\Str;
 
 class ContactController extends ApiController
 {
+    /** Built-in copy when the interface catalog has no "contact.sent" text. */
     private const SENT = [
         'bn' => 'ধন্যবাদ! আপনার বার্তা আমাদের কাছে পৌঁছেছে।',
         'en' => 'Thank you! Your message has reached us.',
@@ -35,13 +37,15 @@ class ContactController extends ApiController
                 'user_agent' => Str::limit((string) $request->userAgent(), 250, ''),
             ]);
 
-            $inbox = SiteSettings::group('general')['notify_email'];
+            $inbox = SiteSettings::notifyEmail();
 
-            if (filled($inbox)) {
+            if ($inbox !== null) {
                 Notification::route('mail', $inbox)->notify(new ContactMessageReceived($contact));
             }
         }
 
-        return $this->json(['message' => self::SENT[$locale] ?? self::SENT['en'], 'meta' => ['locale' => $locale]], 201);
+        $message = app(InterfaceCatalog::class)->text('contact.sent', $locale, self::SENT[$locale] ?? self::SENT['en']);
+
+        return $this->json(['message' => $message, 'meta' => ['locale' => $locale]], 201);
     }
 }

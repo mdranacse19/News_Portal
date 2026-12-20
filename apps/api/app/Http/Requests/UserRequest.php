@@ -46,8 +46,10 @@ class UserRequest extends FormRequest
                 ? ['nullable', 'integer']
                 : ['required', 'integer', Rule::exists(Role::class, 'id')->whereNull('deleted_at'), Rule::in($assignable)],
             'password' => $creating
-                ? ['required', 'string', Password::default(), 'confirmed']
+                ? [Rule::requiredIf(! $this->boolean('send_invite')), 'nullable', 'string', Password::default(), 'confirmed']
                 : ['nullable', 'string', Password::default(), 'confirmed'],
+            'send_invite' => ['boolean'],
+            'create_author' => ['boolean'],
         ];
     }
 

@@ -7,6 +7,7 @@ import IconField from 'primevue/iconfield';
 import InputIcon from 'primevue/inputicon';
 import InputText from 'primevue/inputtext';
 import Select from 'primevue/select';
+import ToggleSwitch from 'primevue/toggleswitch';
 import { useConfirm } from 'primevue/useconfirm';
 import Heading from '@/components/Heading.vue';
 import ScheduleStatusTag from '@/components/monetization/ScheduleStatusTag.vue';
@@ -14,9 +15,10 @@ import { useTableQuery } from '@/composables/useTableQuery';
 import { hasPermission } from '@/lib/authorization';
 import { scheduleWindow } from '@/lib/schedule';
 import { dashboard } from '@/routes';
-import { create, destroy, edit, index } from '@/routes/banners';
+import { create, destroy, edit, index, toggle } from '@/routes/banners';
 import type { PlacementOption, ScheduleStatus } from '@/types/monetization';
 import type { Paginated } from '@/types/pagination';
+import EmptyState from '@/components/content/EmptyState.vue';
 
 defineOptions({
     layout: {
@@ -37,6 +39,7 @@ type BannerRow = {
     starts_at: string | null;
     ends_at: string | null;
     sort_order: number;
+    is_active: boolean;
     status: ScheduleStatus;
 };
 
@@ -51,6 +54,10 @@ const { search, onPage, setFilter } = useTableQuery(() => index().url, {
     search: props.filters.search,
     placement: props.filters.placement,
 });
+
+function toggleRow(row: BannerRow): void {
+    router.post(toggle(row.id).url, {}, { preserveScroll: true });
+}
 
 function remove(row: BannerRow): void {
     confirm.require({
@@ -68,11 +75,11 @@ function remove(row: BannerRow): void {
 <template>
     <Head title="Banners" />
 
-    <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
-        <div class="flex flex-wrap items-start justify-between gap-4">
+    <div class="admin-page">
+        <div class="admin-page__header">
             <Heading
                 title="Banners"
-                description="House promotions shown in ad placements."
+                description="Your own promotions (events, subscriptions, partner logos). A banner fills an ad space when no paid advertisement is live there; AdSense fills whatever is left."
             />
             <Link v-if="hasPermission('banner_create')" :href="create()">
                 <Button label="New banner" icon="pi pi-plus" size="small" />
@@ -106,7 +113,7 @@ function remove(row: BannerRow): void {
                                 :options="placements"
                                 option-label="label"
                                 option-value="value"
-                                placeholder="All placements"
+                                placeholder="All places"
                                 show-clear
                                 size="small"
                                 @update:model-value="
@@ -115,7 +122,13 @@ function remove(row: BannerRow): void {
                             />
                         </div>
                     </template>
-                    <template #empty>No banners yet.</template>
+                    <template #empty>
+                        <EmptyState
+                            icon="pi-images"
+                            title="No banners"
+                            text="Banners promote your own events or products in ad spaces that no paid ad is using."
+                        />
+                    </template>
 
                     <Column header="Banner">
                         <template #body="{ data }">
@@ -139,22 +152,30 @@ function remove(row: BannerRow): void {
                             </div>
                         </template>
                     </Column>
-                    <Column field="placement" header="Placement" />
+                    <Column field="placement" header="Where it shows" />
                     <Column header="Language" class="w-24">
                         <template #body="{ data }">
                             {{ data.locale?.toUpperCase() ?? 'All' }}
                         </template>
                     </Column>
-                    <Column header="Window">
+                    <Column header="Runs">
                         <template #body="{ data }">
                             <span class="text-xs">{{
                                 scheduleWindow(data.starts_at, data.ends_at)
                             }}</span>
                         </template>
                     </Column>
-                    <Column header="Status" class="w-28">
+                    <Column header="Status" class="w-44">
                         <template #body="{ data }">
-                            <ScheduleStatusTag :status="data.status" />
+                            <div class="flex items-center gap-2">
+                                <ToggleSwitch
+                                    v-if="hasPermission('banner_update')"
+                                    :model-value="data.is_active"
+                                    :aria-label="`Switch ${data.title} ${data.is_active ? 'off' : 'on'}`"
+                                    @update:model-value="toggleRow(data)"
+                                />
+                                <ScheduleStatusTag :status="data.status" />
+                            </div>
                         </template>
                     </Column>
                     <Column class="w-28">

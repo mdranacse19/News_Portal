@@ -15,7 +15,7 @@ import Button from 'primevue/button';
 import Message from 'primevue/message';
 import Tag from 'primevue/tag';
 import { useConfirm } from 'primevue/useconfirm';
-import { useToast } from 'primevue/usetoast';
+import { useToast } from '@/composables/useToast';
 import { computed, onMounted, ref } from 'vue';
 
 const { t } = useI18n();

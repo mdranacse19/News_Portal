@@ -1,9 +1,4 @@
-function format(iso: string): string {
-    return new Date(iso).toLocaleString(undefined, {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-    });
-}
+import { formatDateTime } from '@/lib/datetime';
 
 /** "Always", or the start → end window of a banner or ad. */
 export function scheduleWindow(
@@ -14,5 +9,5 @@ export function scheduleWindow(
         return 'Always';
     }
 
-    return `${startsAt ? format(startsAt) : '…'} → ${endsAt ? format(endsAt) : '…'}`;
+    return `${startsAt ? formatDateTime(startsAt) : '…'} → ${endsAt ? formatDateTime(endsAt) : '…'}`;
 }

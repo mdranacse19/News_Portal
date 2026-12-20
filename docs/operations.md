@@ -45,6 +45,23 @@ Run `NODE_ENV=production` for the Nuxt build: that is what switches on the SWR r
 | Queue | `php artisan horizon` | supervised (systemd / supervisor); `horizon:terminate` on every deploy |
 | Scheduler | `* * * * * php artisan schedule:run` | one server only (`onOneServer` needs a shared cache) |
 
+Locally, `composer dev` runs the web server, Vite, a queue listener, the scheduler (`schedule:work`) and the log viewer together; `npm run dev` in `apps/web` runs the public site.
+
+What the scheduler does: publishes scheduled stories (every minute), writes the heartbeat the dashboard checks, warms the public cache (every four minutes), prunes stale cache tags (hourly), removes media that has been in Trash for 30 days (daily, `model:prune`), and runs the nightly backup when `DEVELOPER_BACKUP_DAILY=true`.
+
+**Queue modes.** Either works; the dashboard checks the age of the oldest waiting job, not which worker runs it.
+
+| Mode | `.env` | Worker | Use for |
+|---|---|---|---|
+| Database | `QUEUE_CONNECTION=database` | `php artisan queue:work` (or `queue:listen` locally) | Local, small single-server installs |
+| Redis + Horizon | `QUEUE_CONNECTION=redis` | `php artisan horizon` | Staging and production; dashboard at `/horizon` for developers |
+
+The queue sends notification, invitation and contact-form emails, and the optional cache warm-up after each purge. When it stops, admins see "Emails are waiting to be sent" on the dashboard.
+
+**Instant public updates.** With `PUBLIC_API_SERVER_KEY` (API) equal to `NUXT_API_SERVER_KEY` (public site) and `FRONTEND_CACHE_PURGE=true`, every save also clears the Nuxt page cache, so readers see changes at once; editors also get a **Refresh public site** button. Without the key, changes appear when the caches expire (up to about five minutes). A CDN in front of the site keeps its own copy: purge it as well, or keep its TTL short.
+
+**Languages.** The public site reads the language list when it is built. After a language is activated or archived, rebuild and restart `apps/web`, or set `FRONTEND_DEPLOY_HOOK` so admins can trigger the build from **Languages → Rebuild public site**.
+
 ### Deploy
 
 1. `composer install --no-dev --optimize-autoloader`, `npm ci && npm run build` (admin) and in `apps/web`.
@@ -109,15 +126,36 @@ Indexes already cover the hot paths: status + publish date, category, featured, 
 
 ### Images
 
-Uploads become WebP variants (`thumb`, `card`, `hero`, `og`) generated on the queue.
+Image uploads (JPG, PNG, GIF, WebP) are converted to WebP during the upload request, together with the `thumb`, `card`, `hero` and `og` variants. No queue worker is involved, so a large photo makes the upload itself take a few seconds.
+`php artisan media:webp` converts older files and rebuilds their variants.
+
+Upload limits are set in two places, and the smaller one wins:
+
+| Setting | Default | Where |
+| --- | --- | --- |
+| Largest image | 10 MB | `MEDIA_MAX_UPLOAD_KB=10240` in `.env` |
+| Largest video | 100 MB | `MEDIA_MAX_VIDEO_UPLOAD_KB=102400` in `.env` |
+| PHP request size | must be at least the video limit | `upload_max_filesize = 110M` and `post_max_size = 110M` in `php.ini` |
+| PHP time per request | 60 s or more | `max_execution_time = 120` in `php.ini` (WebP conversion of a large photo) |
+| Web server body size | must be at least the video limit | e.g. nginx `client_max_body_size 110m;` |
+
+If uploads fail with "The file failed to upload" or a 413 error, raise the PHP and web-server values first.
+
+Deleted media goes to the Media Library trash and is removed for good, files included, after 30 days by the daily `model:prune` task.
+Re-uploading the same file while it is in trash restores it.
+
 Pages request the right variant through `srcset`/`sizes`, below-the-fold images are `loading="lazy"`, and the lead image is `fetchpriority="high"`.
 Put a CDN in front of the media disk and set `ASSET_URL`/the disk URL to the CDN host.
 
 ## 4. Backups and restore
 
 * **Nightly**: with `DEVELOPER_BACKUP_DAILY=true` the scheduler runs `backup:run --only-db` and `backup:clean` at `DEVELOPER_BACKUP_DAILY_AT` (default 02:00).
-  Retention is in `config/backup.php`. Add an off-site disk (S3) to `backup.destination.disks` in production.
+  Retention is in `config/backup.php`.
+* **Off-site copy (do this in production)**: by default backups are written to the `local` disk, on the same server as the database, so losing the server loses the backups too.
+  Fill in the `AWS_*` values in `.env` (any S3-compatible storage works), then set `'disks' => ['local', 's3']` under `backup.destination` in `config/backup.php` and run `php artisan config:cache`.
+  Run `php artisan backup:run --only-db` once and check that the file appears in the bucket.
 * **Monitoring**: `/health` reports `warn` when the newest backup is more than 30 hours old or missing.
+  The same problem shows as a yellow notice on the admin dashboard for anyone who can change site settings, so a silent failure gets noticed.
 * **Restore** (Developer Console → Backups, or Database dumps for an uploaded file):
   1. Set `DEVELOPER_DB_IMPORT_ENABLED=true` and reload config.
   2. Pick the backup, type `IMPORT`. A safety backup of the current database is taken first (unless skipped).

@@ -31,6 +31,7 @@ class SiteSettings
                 'contact_email' => null,
                 'contact_phone' => null,
                 'support_hours' => null,
+                'support_hours_localized' => [],
                 'chat_url' => null,
                 'notify_email' => null,
             ],
@@ -69,6 +70,8 @@ class SiteSettings
                 'contact_email' => ['nullable', 'email', 'max:190'],
                 'contact_phone' => ['nullable', 'string', 'max:40'],
                 'support_hours' => ['nullable', 'string', 'max:120'],
+                'support_hours_localized' => ['nullable', 'array'],
+                'support_hours_localized.*' => ['nullable', 'string', 'max:120'],
                 'chat_url' => ['nullable', 'url:https', 'max:255'],
                 'notify_email' => ['nullable', 'email', 'max:190'],
             ],
@@ -111,6 +114,21 @@ class SiteSettings
     }
 
     /**
+     * Where contact form messages are emailed: the admin setting, else the
+     * CONTACT_NOTIFY_EMAIL fallback from the environment.
+     */
+    public static function notifyEmail(): ?string
+    {
+        $email = self::group('general')['notify_email'] ?? null;
+
+        if (! filled($email)) {
+            $email = config('news.contact_notify_email');
+        }
+
+        return filled($email) ? (string) $email : null;
+    }
+
+    /**
      * @param  array<string, mixed>  $values
      */
     public static function save(string $group, array $values): void
@@ -119,7 +137,7 @@ class SiteSettings
             if (array_key_exists($key, $values)) {
                 $value = $values[$key];
 
-                if ($key === 'slots' && is_array($value)) {
+                if (in_array($key, ['slots', 'support_hours_localized'], true) && is_array($value)) {
                     $value = array_filter($value, fn (mixed $slot) => filled($slot));
                 }
 
@@ -146,6 +164,7 @@ class SiteSettings
                 'email' => $general['contact_email'],
                 'phone' => $general['contact_phone'],
                 'hours' => $general['support_hours'],
+                'hours_localized' => array_filter((array) ($general['support_hours_localized'] ?? []), fn (mixed $hours) => filled($hours)),
                 'chat_url' => $general['chat_url'],
             ],
             'social' => [

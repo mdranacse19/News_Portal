@@ -39,6 +39,7 @@ return [
             'optimize', 'optimize:clear',
             'queue:clear', 'queue:flush', 'queue:restart',
             'permission:cache-reset',
+            'media:webp',
             'backup:run', 'backup:list', 'backup:clean',
             'activitylog:clean',
         ],

@@ -12,6 +12,7 @@ const { data, error } = await useApiData<ArticleResponse>(
 );
 
 throwIfFailed(error);
+await redirectIfMoved(data.value?.data.alternates);
 
 const seo = computed(() => data.value?.meta.seo);
 const absolute = useSiteUrl();

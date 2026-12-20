@@ -38,7 +38,7 @@ const initial = {
 <template>
     <Head title="New category" />
 
-    <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
+    <div class="admin-page">
         <Heading
             title="New category"
             description="Sections such as জাতীয়, আন্তর্জাতিক or Sport."

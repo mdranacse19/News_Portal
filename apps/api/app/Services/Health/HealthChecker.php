@@ -122,6 +122,14 @@ class HealthChecker
 
         $size = Queue::connection($connection)->size();
 
+        if ($connection === 'database') {
+            $stalled = app(SystemStatus::class)->stalledJobs();
+
+            if ($stalled > 0) {
+                return ['status' => self::WARN, 'detail' => "{$stalled} job(s) waiting over 10 minutes: is a queue worker running?"];
+            }
+        }
+
         if ($connection === 'redis') {
             $masters = app(MasterSupervisorRepository::class)->all();
 

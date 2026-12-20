@@ -10,6 +10,8 @@ use App\Models\Category;
 use App\Models\CategoryTranslation;
 use App\Models\Gallery;
 use App\Models\GalleryTranslation;
+use App\Models\Page;
+use App\Models\PageTranslation;
 use App\Services\PublicApi\PublicCache;
 use App\Support\Locales;
 use App\Support\PublicUrl;
@@ -47,11 +49,12 @@ class SitemapController extends ApiController
     public function pages(): JsonResponse
     {
         return $this->cached([PublicCache::GALLERIES], 'sitemap-pages', [], function (): array {
-            $homes = array_combine(Locales::all(), array_map(PublicUrl::home(...), Locales::all()));
+            $homes = array_combine(Locales::public(), array_map(PublicUrl::home(...), Locales::public()));
             $entries = array_map(fn (string $path) => ['path' => $path, 'lastmod' => null, 'alternates' => $homes], array_values($homes));
 
             $categories = Category::query()->active()->with('translations')->get();
             $galleries = Gallery::query()->published()->with('translations')->get();
+            $pages = Page::query()->active()->with('translations')->get();
             $authors = Author::query()->where('is_active', true)->whereHas('articles', fn (Builder $query) => $query->published())->with('translations')->get();
 
             return [
@@ -60,6 +63,7 @@ class SitemapController extends ApiController
                     ...$this->entries($categories, fn (CategoryTranslation $t) => PublicUrl::category($t->locale, $t->slug)),
                     ...$this->entries($galleries, fn (GalleryTranslation $t) => PublicUrl::gallery($t->locale, $t->slug)),
                     ...$this->entries($authors, fn (AuthorTranslation $t) => PublicUrl::author($t->locale, $t->slug)),
+                    ...$this->entries($pages, fn (PageTranslation $t) => PublicUrl::page($t->locale, $t->slug)),
                 ],
             ];
         });
@@ -117,7 +121,7 @@ class SitemapController extends ApiController
     private function articleTranslations(): Builder
     {
         return ArticleTranslation::query()
-            ->whereIn('locale', Locales::all())
+            ->whereIn('locale', Locales::public())
             ->whereHas('article', fn (Builder $query) => $query->published());
     }
 

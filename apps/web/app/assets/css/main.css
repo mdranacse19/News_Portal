@@ -19,6 +19,10 @@
     --font-bangla: 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif;
     --font-sans: 'Inter', 'Hind Siliguri', system-ui, sans-serif;
     --font-serif: 'Source Serif 4', 'Hind Siliguri', Georgia, serif;
+    --font-arabic: 'Noto Naskh Arabic', 'Noto Sans Arabic', 'Segoe UI', Tahoma, system-ui, sans-serif;
+    --font-urdu: 'Noto Nastaliq Urdu', 'Noto Naskh Arabic', 'Jameel Noori Nastaleeq', system-ui, serif;
+    --font-devanagari: 'Noto Sans Devanagari', 'Hind', Mangal, system-ui, sans-serif;
+    --font-cjk: 'Noto Sans SC', 'Noto Sans JP', 'Noto Sans KR', 'PingFang SC', 'Hiragino Sans', 'Microsoft YaHei', system-ui, sans-serif;
 
     --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -32,16 +36,35 @@
         scroll-padding-top: 4rem;
     }
 
-    html[lang='bn-BD'] body,
-    html[lang='bn'] body {
+    /* Typeface per script: <html data-font> comes from the language's font group. */
+    body {
+        font-family: var(--font-sans);
+        line-height: 1.55;
+    }
+
+    html[data-font='bengali'] body {
         font-family: var(--font-bangla);
         line-height: 1.7;
     }
 
-    html[lang='en-US'] body,
-    html[lang='en'] body {
-        font-family: var(--font-sans);
-        line-height: 1.55;
+    html[data-font='devanagari'] body {
+        font-family: var(--font-devanagari);
+        line-height: 1.7;
+    }
+
+    html[data-font='arabic'] body {
+        font-family: var(--font-arabic);
+        line-height: 1.8;
+    }
+
+    html[data-font='urdu'] body {
+        font-family: var(--font-urdu);
+        line-height: 2;
+    }
+
+    html[data-font='cjk'] body {
+        font-family: var(--font-cjk);
+        line-height: 1.7;
     }
 
     :focus-visible {
@@ -68,7 +91,7 @@
         }
     }
 
-    /* Headlines: serif for Latin, semibold Hind Siliguri for Bengali. */
+    /* Headlines: serif for Latin, the script's own face (semibold) otherwise. */
     .headline {
         font-weight: 700;
         letter-spacing: -0.01em;
@@ -76,12 +99,11 @@
         text-wrap: balance;
     }
 
-    html[lang^='en'] .headline {
+    html[data-font='latin'] .headline {
         font-family: var(--font-serif);
     }
 
-    html[lang^='bn'] .headline {
-        font-family: var(--font-bangla);
+    html:not([data-font='latin']) .headline {
         font-weight: 600;
         line-height: 1.35;
         letter-spacing: 0;
@@ -137,7 +159,7 @@
         color: var(--color-ink);
     }
 
-    html[lang^='en'] .prose-news {
+    html[data-font='latin'] .prose-news {
         font-family: var(--font-serif);
         line-height: 1.7;
     }
@@ -170,17 +192,17 @@
 
     .prose-news ul {
         list-style: disc;
-        padding-left: 1.5rem;
+        padding-inline-start: 1.5rem;
     }
 
     .prose-news ol {
         list-style: decimal;
-        padding-left: 1.5rem;
+        padding-inline-start: 1.5rem;
     }
 
     .prose-news blockquote {
-        border-left: 4px solid var(--color-brand);
-        padding-left: 1.25rem;
+        border-inline-start: 4px solid var(--color-brand);
+        padding-inline-start: 1.25rem;
         font-size: 1.25rem;
         font-weight: 600;
         color: var(--color-ink-soft);
@@ -213,7 +235,7 @@
     .prose-news td {
         border: 1px solid var(--color-rule);
         padding: 0.5rem 0.75rem;
-        text-align: left;
+        text-align: start;
     }
 
     .prose-news iframe,

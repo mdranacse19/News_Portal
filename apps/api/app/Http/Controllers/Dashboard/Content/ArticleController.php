@@ -6,12 +6,18 @@ use App\Enums\ArticleStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ArticleRequest;
 use App\Models\Article;
+use App\Models\ArticleNote;
+use App\Models\ArticlePendingChange;
 use App\Models\ArticleRevision;
 use App\Models\ArticleTranslation;
 use App\Models\Author;
 use App\Models\Category;
+use App\Models\MediaFile;
+use App\Models\Tag;
 use App\Models\User;
 use App\Services\Content\ArticleService;
+use App\Services\Content\EditorialWorkflow;
+use App\Services\PublicApi\FrontendCache;
 use App\Support\Locales;
 use App\Support\PublicUrl;
 use Illuminate\Database\Eloquent\Builder;
@@ -25,7 +31,10 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class ArticleController extends Controller
 {
-    public function __construct(private readonly ArticleService $articles) {}
+    public function __construct(
+        private readonly ArticleService $articles,
+        private readonly EditorialWorkflow $workflow,
+    ) {}
 
     public function index(Request $request): Response
     {
@@ -36,7 +45,7 @@ class ArticleController extends Controller
             'status' => ['nullable', Rule::enum(ArticleStatus::class)],
             'category' => ['nullable', 'integer'],
             'author' => ['nullable', 'integer'],
-            'flag' => ['nullable', Rule::in(['featured', 'breaking'])],
+            'flag' => ['nullable', Rule::in(['featured', 'breaking', 'pending'])],
             'mine' => ['nullable', 'boolean'],
             'trashed' => ['nullable', 'boolean'],
         ]);
@@ -53,6 +62,8 @@ class ArticleController extends Controller
             ->when($filters['author'] ?? null, fn (Builder $query, int|string $id) => $query->where('author_id', $id))
             ->when(($filters['flag'] ?? null) === 'featured', fn (Builder $query) => $query->where('is_featured', true))
             ->when(($filters['flag'] ?? null) === 'breaking', fn (Builder $query) => $query->where('is_breaking', true))
+            ->when(($filters['flag'] ?? null) === 'pending', fn (Builder $query) => $query->whereHas('pendingChange'))
+            ->withExists('pendingChange')
             ->when($filters['mine'] ?? false, fn (Builder $query) => $query->where('created_by', $actor->id))
             ->latest('updated_at')
             ->latest('id')
@@ -109,7 +120,8 @@ class ArticleController extends Controller
             $actor,
         );
 
-        $this->toast('Article was created.');
+        $this->workflow->saved($article, null, $actor, $request->validated('review_note'));
+        $this->savedToast($article, null);
 
         return to_route('articles.edit', $article);
     }
@@ -120,7 +132,11 @@ class ArticleController extends Controller
 
         /** @var User $actor */
         $actor = $request->user();
+        $canPublish = $actor->can('publish', Article::class);
         $article->load(['translations', 'tags.translations', 'featuredMedia', 'videoMedia', 'creator:id,name']);
+        $pending = $article->pendingChange()->with('user:id,name')->first();
+        // Without publish rights you always continue the suggestion; editors opt in.
+        $showProposed = $pending !== null && (! $canPublish || $request->boolean('proposed'));
 
         $revisions = $article->revisions()->with('user:id,name')->limit(15)->get()
             ->map(fn (ArticleRevision $revision): array => [
@@ -131,49 +147,201 @@ class ArticleController extends Controller
                     ?? collect((array) data_get($revision->snapshot, 'translations', []))->pluck('title')->filter()->first(),
             ]);
 
+        $notes = $article->notes()->with('user:id,name')->limit(50)->get()
+            ->map(fn (ArticleNote $note): array => [
+                'id' => $note->id,
+                'kind' => $note->kind,
+                'body' => $note->body,
+                'user' => $note->user?->name,
+                'created_at' => $note->created_at?->toIso8601String(),
+            ]);
+
+        $values = [
+            'id' => $article->id,
+            'status' => $article->status->value,
+            'publish_at' => $article->publish_at?->toIso8601String(),
+            'published_at' => $article->published_at?->toIso8601String(),
+            'category_id' => $article->category_id,
+            'author_id' => $article->author_id,
+            'tags' => $article->tags->map(fn ($tag): array => TagController::option($tag))->values(),
+            'is_featured' => $article->is_featured,
+            'is_breaking' => $article->is_breaking,
+            'featured_media_id' => $article->featured_media_id,
+            'featured_media' => $article->featuredMedia?->toAdminArray(),
+            'video_url' => $article->video_url,
+            'video_media_id' => $article->video_media_id,
+            'video_media' => $article->videoMedia?->toAdminArray(),
+            'reading_time' => $article->reading_time,
+            'view_count' => $article->view_count,
+            'creator' => $article->creator?->name,
+            'updated_at' => $article->updated_at?->toIso8601String(),
+            'translations' => $article->translationsForForm(ArticleTranslation::FIELDS),
+            'can_delete' => $actor->can('delete', $article),
+        ];
+
         return Inertia::render('dashboard/articles/Edit', [
             ...$this->formOptions($actor, $article->status),
-            'article' => [
-                'id' => $article->id,
-                'status' => $article->status->value,
-                'publish_at' => $article->publish_at?->toIso8601String(),
-                'published_at' => $article->published_at?->toIso8601String(),
-                'category_id' => $article->category_id,
-                'author_id' => $article->author_id,
-                'tags' => $article->tags->map(fn ($tag): array => TagController::option($tag))->values(),
-                'is_featured' => $article->is_featured,
-                'is_breaking' => $article->is_breaking,
-                'featured_media_id' => $article->featured_media_id,
-                'featured_media' => $article->featuredMedia?->toAdminArray(),
-                'video_url' => $article->video_url,
-                'video_media_id' => $article->video_media_id,
-                'video_media' => $article->videoMedia?->toAdminArray(),
-                'reading_time' => $article->reading_time,
-                'view_count' => $article->view_count,
-                'creator' => $article->creator?->name,
-                'updated_at' => $article->updated_at?->toIso8601String(),
-                'translations' => $article->translationsForForm(ArticleTranslation::FIELDS),
-                'can_delete' => $actor->can('delete', $article),
-            ],
+            'article' => $showProposed ? $this->withProposal($values, $pending) : $values,
             'revisions' => $revisions,
+            'notes' => $notes,
+            'pending' => $pending ? [
+                'user' => $pending->user?->name,
+                'mine' => $pending->user_id === $actor->id,
+                'updated_at' => $pending->updated_at?->toIso8601String(),
+                'showing' => $showProposed,
+            ] : null,
         ]);
+    }
+
+    /**
+     * The edit form values with a waiting suggestion laid over the live story.
+     *
+     * @param  array<string, mixed>  $values
+     * @return array<string, mixed>
+     */
+    private function withProposal(array $values, ArticlePendingChange $pending): array
+    {
+        $data = $pending->payload['data'];
+        $media = fn (mixed $id): ?array => is_numeric($id) ? MediaFile::query()->find((int) $id)?->toAdminArray() : null;
+        $tags = Tag::query()->with('translations')->whereKey((array) ($data['tag_ids'] ?? []))->get()
+            ->map(fn (Tag $tag): array => TagController::option($tag))
+            ->concat(array_map(fn (mixed $name): array => ['value' => null, 'label' => (string) $name, 'isNew' => true], (array) ($data['new_tags'] ?? [])))
+            ->values();
+
+        $translations = [];
+
+        foreach (Locales::all() as $locale) {
+            $row = (array) ($pending->payload['translations'][$locale] ?? []);
+
+            foreach (ArticleTranslation::FIELDS as $field) {
+                $translations[$locale][$field] = $row[$field] ?? null;
+            }
+        }
+
+        return [
+            ...$values,
+            'category_id' => $data['category_id'] ?? $values['category_id'],
+            'author_id' => $data['author_id'] ?? null,
+            'tags' => $tags,
+            'featured_media_id' => $data['featured_media_id'] ?? null,
+            'featured_media' => $media($data['featured_media_id'] ?? null),
+            'video_url' => $data['video_url'] ?? null,
+            'video_media_id' => $data['video_media_id'] ?? null,
+            'video_media' => $media($data['video_media_id'] ?? null),
+            'translations' => $translations,
+            'updated_at' => $pending->updated_at?->toIso8601String(),
+        ];
     }
 
     public function update(ArticleRequest $request, Article $article): RedirectResponse
     {
         /** @var User $actor */
         $actor = $request->user();
+        $before = $article->status;
+        $note = $request->validated('review_note');
+        $translations = $request->translationsFor('article_translations', 'article_id', $article->id, 'title');
 
-        $this->articles->save(
-            $article,
-            $request->validated(),
-            $request->translationsFor('article_translations', 'article_id', $article->id, 'title'),
-            $actor,
-        );
+        if ($this->workflow->needsApproval($article, $actor)) {
+            $this->workflow->propose($article, $request->validated(), $translations, $actor, $note);
+            $this->toast('Sent to an editor for approval. Readers keep seeing the current version until your changes are approved.', 'info');
 
-        $this->toast('Article was saved.');
+            return back();
+        }
+
+        $this->articles->save($article, $request->validated(), $translations, $actor);
+
+        if ($request->boolean('apply_pending')) {
+            $this->workflow->markApplied($article, $actor);
+        }
+
+        $this->workflow->saved($article, $before, $actor, $note);
+        $this->savedToast($article, $before);
+
+        return $request->boolean('apply_pending') ? to_route('articles.edit', $article) : back();
+    }
+
+    public function applyPending(Request $request, Article $article): RedirectResponse
+    {
+        Gate::authorize('update', $article);
+        Gate::authorize('publish', Article::class);
+
+        /** @var User $actor */
+        $actor = $request->user();
+        $this->workflow->apply($article, $actor);
+        $this->savedToast($article, $article->status);
+
+        return to_route('articles.edit', $article);
+    }
+
+    public function discardPending(Request $request, Article $article): RedirectResponse
+    {
+        Gate::authorize('update', $article);
+
+        /** @var User $actor */
+        $actor = $request->user();
+        $data = $request->validate(['note' => ['nullable', 'string', 'max:2000']]);
+        $own = $article->pendingChange()->value('user_id') === $actor->id;
+
+        abort_unless($own || $actor->can('publish', Article::class), 403);
+
+        $this->workflow->discard($article, $actor, $data['note'] ?? null);
+        $this->toast($own ? 'Your suggested changes were withdrawn.' : 'Suggested changes discarded. The author has been told.');
+
+        return to_route('articles.edit', $article);
+    }
+
+    public function storeNote(Request $request, Article $article): RedirectResponse
+    {
+        Gate::authorize('update', $article);
+
+        /** @var User $actor */
+        $actor = $request->user();
+        $data = $request->validate(['body' => ['required', 'string', 'max:2000']]);
+
+        $this->workflow->addNote($article, $actor, $data['body']);
+        $this->toast('Note added. Everyone working on this story has been told.');
 
         return back();
+    }
+
+    /**
+     * Tell the user what the save did, in newsroom terms, with a link to the
+     * live story when there is one.
+     */
+    private function savedToast(Article $article, ?ArticleStatus $before): void
+    {
+        $article->refresh();
+        $status = $article->status;
+        $changed = $before !== $status;
+        $soon = app(FrontendCache::class)->enabled() ? 'in a moment' : 'within a few minutes';
+
+        $message = match (true) {
+            $status === ArticleStatus::PUBLISHED && $changed => "Published. The story appears on the public site {$soon}.",
+            $status === ArticleStatus::PUBLISHED => "Saved. The live story updates on the public site {$soon}.",
+            $status === ArticleStatus::SCHEDULED => 'Scheduled. It goes live automatically at the time you set.',
+            $status === ArticleStatus::REVIEW && $changed => 'Sent for review. An editor will check and publish it.',
+            $status === ArticleStatus::REVIEW => 'Saved. The story is still waiting for review.',
+            $status === ArticleStatus::ARCHIVED && $changed => 'Archived. The story is no longer shown on the public site.',
+            $status === ArticleStatus::DRAFT && $before === ArticleStatus::PUBLISHED => 'Unpublished. The story is back in draft and hidden from the public site.',
+            $before === null => 'Draft created. Nobody outside the newsroom can see it yet.',
+            default => 'Draft saved.',
+        };
+
+        $action = null;
+
+        if ($status === ArticleStatus::PUBLISHED) {
+            $translation = $article->translation(Locales::default()) ?? $article->translations->first();
+            $slug = $translation?->getAttribute('slug');
+
+            if (is_string($slug) && $slug !== '') {
+                $action = [
+                    'label' => 'View story',
+                    'url' => PublicUrl::absolute(PublicUrl::article((string) $translation->getAttribute('locale'), $slug)),
+                ];
+            }
+        }
+
+        $this->toast($message, 'success', $action);
     }
 
     public function destroy(Article $article): RedirectResponse
@@ -287,6 +455,7 @@ class ArticleController extends Controller
             'publish_at' => $article->publish_at?->toIso8601String(),
             'published_at' => $article->published_at?->toIso8601String(),
             'updated_at' => $article->updated_at?->toIso8601String(),
+            'has_pending' => (bool) $article->getAttribute('pending_change_exists'),
             'view_count' => $article->view_count,
             'deleted' => $article->trashed(),
             'can' => [
@@ -321,6 +490,7 @@ class ArticleController extends Controller
             'can' => [
                 'publish' => $canPublish,
                 'feature' => $actor->can('feature', Article::class),
+                'breaking' => $actor->can('article_feature') || $actor->can('breaking_news_update'),
                 'create_tags' => $actor->can('tag_create'),
                 'upload_media' => $actor->can('media_upload'),
             ],

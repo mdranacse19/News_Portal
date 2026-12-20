@@ -11,6 +11,27 @@ Environment and runbooks are in [operations.md](operations.md); newsroom how-tos
 | `php artisan db:seed --class=CategorySeeder` | The category structure only. Re-runnable; renamed categories are not reset | Yes |
 | `php artisan db:seed --class=SeoDefaultSeeder` | Site name and default description per language. Existing rows are kept | Yes |
 | `php artisan db:seed --class=DemoContentSeeder` | 18 fictional bilingual stories, 3 authors, 6 tags, 3 galleries, generated images, a homepage layout. Skipped when articles exist | **Refuses to run** |
+| `php artisan news:seed-demo` | A larger test newsroom that works on a database that already has content; see below | **Refuses to run** without `--force` |
+
+### Demo news for testing (`news:seed-demo`)
+
+Fills the site with realistic sample news so every page can be tested: 26 original bilingual stories by default, covering National, International, Politics, Sports, Business and economy, Technology, Education, Health, Entertainment, Environment and Lifestyle.
+
+| Option | Effect |
+|---|---|
+| *(none)* | 26 hand-written stories (21 published, 2 scheduled, 1 in review, 1 draft, 1 archived) with kickers, summaries, SEO fields, tags, captioned images, featured / breaking flags and view counts for "most read" |
+| `--count=60` | Make sure 60 demo stories exist; stories beyond the 26 are short district briefs (up to 202) |
+| `--photos` | Download freely licensed stock photos (Lorem Picsum, Unsplash licence) instead of generated artwork; falls back to artwork offline |
+| `--fetch` | Also add up to `--fetch-limit=10` real headlines from public RSS feeds (BBC, Al Jazeera). Only the headline, the publisher's own summary and a link are stored, with attribution; bodies are never copied, images are generated |
+| `--feed=URL` | Read these RSS feeds instead of the built-in list (repeatable) |
+| `--purge` | Remove everything the command created; tags, categories, authors and images that real content now uses are kept |
+
+It also adds subcategories (Politics, Education, Health, Environment, Banking & Finance, Cricket, Football) under the existing sections, 11 journalist profiles with photos and bios, 32 tags, 5 breaking-news ticker items, 2 photo galleries and a video gallery of Creative Commons films, 4 banners, 5 ads with delivery numbers, a homepage layout (on an empty homepage; otherwise only missing Featured / Video blocks are appended) and 6 reader messages in the contact inbox.
+
+Re-running never duplicates or changes anything: existing categories and tags are reused by slug, stories whose slug is already taken are skipped, and every row the command creates is recorded in `settings` (group `demo_content`). Demo authors use `@demo.newsportal.test` addresses and demo ads and banners start with `[Demo]`.
+
+The schema has no comments or SEO-keywords fields, so tags act as keywords and reader messages stand in for comments.
+`php artisan db:seed --class=DemoNewsSeeder` runs the same generator with its defaults.
 
 Categories (confirm with the client before launch): News, Bangladesh, World, Sports, Business, Entertainment, Technology, Lifestyle, Opinion.
 Rename or reorder them in **Categories**; the slugs of renamed categories change, so do this before the site is public.

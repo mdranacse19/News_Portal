@@ -27,7 +27,7 @@ defineOptions({
     layout: {
         breadcrumbs: [
             { title: 'Dashboard', href: dashboard() },
-            { title: 'Homepage', href: index() },
+            { title: 'Homepage Layout', href: index() },
         ],
     },
 });
@@ -188,13 +188,13 @@ function error(key: string): string | undefined {
 </script>
 
 <template>
-    <Head title="Homepage" />
+    <Head title="Homepage Layout" />
 
-    <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
-        <div class="flex flex-wrap items-start justify-between gap-4">
+    <div class="admin-page">
+        <div class="admin-page__header">
             <Heading
-                title="Homepage sections"
-                description="Compose modular editorial rows below the hero showcase. Drag rows to reorder."
+                title="Homepage Layout"
+                description="The rows of stories shown below the top story area of the homepage. Drag rows to change their order."
             />
             <div class="flex flex-wrap items-center gap-2">
                 <Link
@@ -203,7 +203,7 @@ function error(key: string): string | undefined {
                     class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold transition hover:bg-muted"
                 >
                     <Palette class="size-3.5 text-muted-foreground" />
-                    <span>Hero &amp; Theme Studio</span>
+                    <span>Appearance Studio</span>
                 </Link>
                 <Button
                     v-if="canEdit"
@@ -216,9 +216,11 @@ function error(key: string): string | undefined {
         </div>
 
         <Message severity="info" size="small" variant="simple">
-            Above-the-fold Hero layout (Split, Magazine, Slider, Bento), pinned
-            lead story, and Most Read / Latest visibility can be customized in
-            Appearance Studio.
+            The homepage is built from three things: the
+            <strong>top story area</strong> (layout and pinned lead story, set
+            in Appearance Studio), the <strong>rows below it</strong> (managed
+            here), and stories marked <strong>Featured</strong> in the editor,
+            which fill the featured slots.
         </Message>
 
         <section class="admin-panel">

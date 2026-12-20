@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { newsroomTimeZone } from '@/lib/datetime';
 import { Head, Link, router } from '@inertiajs/vue3';
 import Button from 'primevue/button';
 import Column from 'primevue/column';
@@ -17,6 +18,7 @@ import { dashboard } from '@/routes';
 import { impersonate } from '@/routes/developer';
 import { create, destroy, edit, index, restore } from '@/routes/users';
 import type { Paginated } from '@/types/pagination';
+import EmptyState from '@/components/content/EmptyState.vue';
 
 defineOptions({
     layout: {
@@ -57,6 +59,7 @@ const { search, onPage, setFilter } = useTableQuery(() => index().url, {
 });
 
 const dateFormat = new Intl.DateTimeFormat(undefined, {
+    timeZone: newsroomTimeZone(),
     dateStyle: 'medium',
     timeStyle: 'short',
 });
@@ -88,8 +91,8 @@ function switchInto(user: UserRow): void {
 <template>
     <Head title="Users" />
 
-    <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
-        <div class="flex flex-wrap items-start justify-between gap-4">
+    <div class="admin-page">
+        <div class="admin-page__header">
             <Heading
                 title="Users"
                 description="Newsroom staff accounts and their roles."
@@ -134,7 +137,13 @@ function switchInto(user: UserRow): void {
                             </label>
                         </div>
                     </template>
-                    <template #empty>No users found.</template>
+                    <template #empty>
+                        <EmptyState
+                            icon="pi-users"
+                            title="No users match"
+                            text="Clear the search, or use New user to invite an editor or reporter."
+                        />
+                    </template>
 
                     <Column header="User">
                         <template #body="{ data }">

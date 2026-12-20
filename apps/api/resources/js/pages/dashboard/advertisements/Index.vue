@@ -8,6 +8,7 @@ import InputIcon from 'primevue/inputicon';
 import InputText from 'primevue/inputtext';
 import Select from 'primevue/select';
 import Tag from 'primevue/tag';
+import ToggleSwitch from 'primevue/toggleswitch';
 import { useConfirm } from 'primevue/useconfirm';
 import Heading from '@/components/Heading.vue';
 import ScheduleStatusTag from '@/components/monetization/ScheduleStatusTag.vue';
@@ -15,7 +16,7 @@ import { useTableQuery } from '@/composables/useTableQuery';
 import { hasPermission } from '@/lib/authorization';
 import { scheduleWindow } from '@/lib/schedule';
 import { dashboard } from '@/routes';
-import { create, destroy, edit, index } from '@/routes/advertisements';
+import { create, destroy, edit, index, toggle } from '@/routes/advertisements';
 import type { Option } from '@/types/content';
 import type {
     AdType,
@@ -23,6 +24,7 @@ import type {
     ScheduleStatus,
 } from '@/types/monetization';
 import type { Paginated } from '@/types/pagination';
+import EmptyState from '@/components/content/EmptyState.vue';
 
 defineOptions({
     layout: {
@@ -47,6 +49,7 @@ type AdRow = {
     ctr: number | null;
     starts_at: string | null;
     ends_at: string | null;
+    is_active: boolean;
     status: ScheduleStatus;
 };
 
@@ -69,11 +72,19 @@ const { search, onPage, setFilter } = useTableQuery(() => index().url, {
     type: props.filters.type,
 });
 
+function labelOf(options: Option<string>[], value: string): string {
+    return options.find((option) => option.value === value)?.label ?? value;
+}
+
 const typeIcons: Record<AdType, string> = {
     image: 'pi pi-image',
     html: 'pi pi-code',
     adsense: 'pi pi-google',
 };
+
+function toggleRow(row: AdRow): void {
+    router.post(toggle(row.id).url, {}, { preserveScroll: true });
+}
 
 function remove(row: AdRow): void {
     confirm.require({
@@ -91,11 +102,11 @@ function remove(row: AdRow): void {
 <template>
     <Head title="Advertisements" />
 
-    <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
-        <div class="flex flex-wrap items-start justify-between gap-4">
+    <div class="admin-page">
+        <div class="admin-page__header">
             <Heading
                 title="Advertisements"
-                description="Paid placements with impression and click counts."
+                description="Paid ads, with view and click counts. In each ad space a live advertisement shows first, then a banner, then AdSense."
             />
             <Link v-if="hasPermission('advertisement_create')" :href="create()">
                 <Button label="New ad" icon="pi pi-plus" size="small" />
@@ -129,7 +140,7 @@ function remove(row: AdRow): void {
                                 :options="placements"
                                 option-label="label"
                                 option-value="value"
-                                placeholder="All placements"
+                                placeholder="All places"
                                 show-clear
                                 size="small"
                                 @update:model-value="
@@ -148,7 +159,13 @@ function remove(row: AdRow): void {
                             />
                         </div>
                     </template>
-                    <template #empty>No ads yet.</template>
+                    <template #empty>
+                        <EmptyState
+                            icon="pi-megaphone"
+                            title="No advertisements"
+                            text="Add a paid ad to fill a space on the site. Empty spaces show a banner or AdSense instead."
+                        />
+                    </template>
 
                     <Column header="Ad">
                         <template #body="{ data }">
@@ -173,7 +190,7 @@ function remove(row: AdRow): void {
                                     </div>
                                     <div class="text-xs text-muted-foreground">
                                         {{ data.placement }} ·
-                                        {{ data.device }} ·
+                                        {{ labelOf(devices, data.device) }} ·
                                         {{
                                             data.locale?.toUpperCase() ?? 'All'
                                         }}
@@ -182,12 +199,15 @@ function remove(row: AdRow): void {
                             </div>
                         </template>
                     </Column>
-                    <Column header="Type" class="w-24">
+                    <Column header="Type" class="w-40">
                         <template #body="{ data }">
-                            <Tag :value="data.type" severity="secondary" />
+                            <Tag
+                                :value="labelOf(types, data.type)"
+                                severity="secondary"
+                            />
                         </template>
                     </Column>
-                    <Column header="Impressions" class="w-28">
+                    <Column header="Views" class="w-28">
                         <template #body="{ data }">
                             {{ data.impressions.toLocaleString() }}
                         </template>
@@ -197,21 +217,29 @@ function remove(row: AdRow): void {
                             {{ data.clicks.toLocaleString() }}
                         </template>
                     </Column>
-                    <Column header="CTR" class="w-20">
+                    <Column header="Click rate" class="w-24">
                         <template #body="{ data }">
                             {{ data.ctr === null ? '—' : `${data.ctr}%` }}
                         </template>
                     </Column>
-                    <Column header="Window">
+                    <Column header="Runs">
                         <template #body="{ data }">
                             <span class="text-xs">{{
                                 scheduleWindow(data.starts_at, data.ends_at)
                             }}</span>
                         </template>
                     </Column>
-                    <Column header="Status" class="w-28">
+                    <Column header="Status" class="w-44">
                         <template #body="{ data }">
-                            <ScheduleStatusTag :status="data.status" />
+                            <div class="flex items-center gap-2">
+                                <ToggleSwitch
+                                    v-if="hasPermission('advertisement_update')"
+                                    :model-value="data.is_active"
+                                    :aria-label="`Switch ${data.name} ${data.is_active ? 'off' : 'on'}`"
+                                    @update:model-value="toggleRow(data)"
+                                />
+                                <ScheduleStatusTag :status="data.status" />
+                            </div>
                         </template>
                     </Column>
                     <Column class="w-28">

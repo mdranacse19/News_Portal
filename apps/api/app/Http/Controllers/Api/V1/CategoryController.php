@@ -42,7 +42,7 @@ class CategoryController extends ApiController
     {
         $locale = $this->locale($request);
         $paging = $this->paging($request);
-        $category = Category::query()->active()->whereTranslatedSlug($slug, $locale)->firstOrFail();
+        $category = Category::query()->active()->whereCurrentOrOldSlug($slug, $locale)->firstOrFail();
 
         return $this->cached([PublicCache::ARTICLES], 'category', [$category->id, $locale, $paging], function () use ($category, $locale, $paging, $feed, $request): array {
             $category->load(['translations', 'parent.translations', 'children' => fn ($query) => $query->active()->with('translations')]);

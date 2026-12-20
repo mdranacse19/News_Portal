@@ -44,6 +44,25 @@ class ProfileController extends Controller
     }
 
     /**
+     * Turn story-update emails on or off; the bell always shows them.
+     */
+    public function notifications(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['email_notifications' => ['required', 'boolean']]);
+
+        $request->user()->forceFill(['email_notifications' => $data['email_notifications']])->save();
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => $data['email_notifications']
+                ? __('You will get story updates by email too.')
+                : __('Story updates now only appear under the bell.'),
+        ]);
+
+        return to_route('profile.edit');
+    }
+
+    /**
      * Delete the user's profile.
      */
     public function destroy(ProfileDeleteRequest $request): RedirectResponse

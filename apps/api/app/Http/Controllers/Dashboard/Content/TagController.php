@@ -22,10 +22,12 @@ class TagController extends Controller
         Gate::authorize('viewAny', Tag::class);
 
         $search = $request->string('search')->trim()->value();
+        $trashed = $request->boolean('trashed');
 
         $tags = Tag::query()
             ->with('translations')
             ->withCount('articles')
+            ->when($trashed, fn (Builder $query) => $query->onlyTrashed())
             ->searchTranslations($search)
             ->latest('id')
             ->paginate(20)
@@ -38,7 +40,7 @@ class TagController extends Controller
 
         return Inertia::render('dashboard/tags/Index', [
             'tags' => $tags,
-            'filters' => ['search' => $search],
+            'filters' => ['search' => $search, 'trashed' => $trashed],
         ]);
     }
 
@@ -94,7 +96,19 @@ class TagController extends Controller
 
         $tag->delete();
 
-        $this->toast('Tag was deleted.');
+        $this->toast('Tag was moved to trash. Stories no longer show it; restore it from Show trash.');
+
+        return back();
+    }
+
+    public function restore(int $id): RedirectResponse
+    {
+        $tag = Tag::onlyTrashed()->findOrFail($id);
+        Gate::authorize('restore', $tag);
+
+        $tag->restore();
+
+        $this->toast('Tag was restored.');
 
         return back();
     }

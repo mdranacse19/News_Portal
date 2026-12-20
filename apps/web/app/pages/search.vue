@@ -5,6 +5,7 @@ const route = useRoute();
 const { t, locale } = useI18n();
 const { $api } = useNuxtApp();
 const format = useFormat();
+const { current: currentLanguage } = useCurrentLanguage();
 
 const q = computed(() => (typeof route.query.q === 'string' ? route.query.q.trim() : ''));
 const page = computed(() => Number(route.query.page) || 1);
@@ -57,6 +58,9 @@ useStaticSeo({
                 <span class="hidden sm:inline">{{ t('search.submit') }}</span>
             </button>
         </form>
+        <p class="mt-2 text-sm text-muted" data-test="search-language">
+            {{ t('search.languageNote', { language: currentLanguage.name }) }}
+        </p>
 
         <div class="mt-8">
             <p v-if="!q || q.length < 2" class="text-muted">{{ t('search.hint') }}</p>

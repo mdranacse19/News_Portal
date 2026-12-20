@@ -3,14 +3,18 @@ import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import Button from 'primevue/button';
 import Column from 'primevue/column';
 import DataTable from 'primevue/datatable';
+import Dialog from 'primevue/dialog';
+import Select from 'primevue/select';
 import Tag from 'primevue/tag';
 import ToggleSwitch from 'primevue/toggleswitch';
 import { useConfirm } from 'primevue/useconfirm';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import Heading from '@/components/Heading.vue';
+import { useToast } from '@/composables/useToast';
 import { hasPermission } from '@/lib/authorization';
 import { dashboard } from '@/routes';
 import { create, destroy, edit, index, restore } from '@/routes/categories';
+import EmptyState from '@/components/content/EmptyState.vue';
 
 defineOptions({
     layout: {
@@ -42,6 +46,7 @@ const page = usePage();
 const locales = page.props.content.locales;
 const localeNames = page.props.content.localeNames;
 const confirm = useConfirm();
+const toast = useToast();
 const trashed = ref(props.filters.trashed);
 
 function label(row: CategoryRow): string {
@@ -55,10 +60,46 @@ function toggleTrashed(value: boolean): void {
     });
 }
 
+function hasChildren(row: CategoryRow): boolean {
+    const position = props.categories.indexOf(row);
+
+    return (props.categories[position + 1]?.depth ?? 0) > row.depth;
+}
+
+// A category with stories is deleted only after choosing where they go.
+const moving = ref<CategoryRow | null>(null);
+const moveTo = ref<number | null>(null);
+const movingBusy = ref(false);
+const moveOptions = computed(() =>
+    props.categories
+        .filter((row) => row.id !== moving.value?.id)
+        .map((row) => ({
+            value: row.id,
+            label: `${'— '.repeat(row.depth)}${label(row)}`,
+        })),
+);
+
 function remove(row: CategoryRow): void {
+    if (hasChildren(row)) {
+        toast.add({
+            severity: 'warn',
+            summary: `“${label(row)}” has subcategories`,
+            detail: 'Move or delete its subcategories first, then delete it.',
+        });
+
+        return;
+    }
+
+    if (row.articles_count > 0) {
+        moving.value = row;
+        moveTo.value = null;
+
+        return;
+    }
+
     confirm.require({
         header: 'Delete category',
-        message: `Move “${label(row)}” to trash? You can restore it later.`,
+        message: `Move “${label(row)}” to trash? It disappears from the site menu; you can restore it from Show trash.`,
         icon: 'pi pi-exclamation-triangle',
         acceptProps: { label: 'Delete', severity: 'danger' },
         rejectProps: { label: 'Cancel', severity: 'secondary', text: true },
@@ -66,13 +107,29 @@ function remove(row: CategoryRow): void {
             router.delete(destroy(row.id).url, { preserveScroll: true }),
     });
 }
+
+function moveAndDelete(): void {
+    if (!moving.value || !moveTo.value) {
+        return;
+    }
+
+    movingBusy.value = true;
+    router.delete(
+        destroy(moving.value.id, { query: { move_to: moveTo.value } }).url,
+        {
+            preserveScroll: true,
+            onSuccess: () => (moving.value = null),
+            onFinish: () => (movingBusy.value = false),
+        },
+    );
+}
 </script>
 
 <template>
     <Head title="Categories" />
 
-    <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
-        <div class="flex flex-wrap items-start justify-between gap-4">
+    <div class="admin-page">
+        <div class="admin-page__header">
             <Heading
                 title="Categories"
                 description="Sections of the site, in menu order. Subcategories are indented."
@@ -96,7 +153,13 @@ function remove(row: CategoryRow): void {
                             </label>
                         </div>
                     </template>
-                    <template #empty>No categories yet.</template>
+                    <template #empty>
+                        <EmptyState
+                            icon="pi-folder"
+                            title="No categories yet"
+                            text="Categories are the sections of your site, like National or Sport. Every story belongs to one."
+                        />
+                    </template>
 
                     <Column
                         v-for="locale in locales"
@@ -211,5 +274,54 @@ function remove(row: CategoryRow): void {
                 </DataTable>
             </div>
         </section>
+
+        <Dialog
+            :visible="moving !== null"
+            modal
+            header="Delete category"
+            class="w-full max-w-md"
+            @update:visible="(open: boolean) => !open && (moving = null)"
+        >
+            <div v-if="moving" class="space-y-3 text-sm">
+                <p>
+                    “{{ label(moving) }}” has
+                    {{
+                        moving.articles_count === 1
+                            ? '1 story'
+                            : `${moving.articles_count} stories`
+                    }}. Choose a category to move
+                    {{ moving.articles_count === 1 ? 'it' : 'them' }} to, then
+                    the category goes to trash.
+                </p>
+                <label for="move-to" class="block font-medium"
+                    >Move stories to</label
+                >
+                <Select
+                    v-model="moveTo"
+                    input-id="move-to"
+                    :options="moveOptions"
+                    option-label="label"
+                    option-value="value"
+                    placeholder="Choose a category"
+                    filter
+                    class="w-full"
+                />
+            </div>
+            <template #footer>
+                <Button
+                    label="Cancel"
+                    severity="secondary"
+                    text
+                    @click="moving = null"
+                />
+                <Button
+                    label="Move stories and delete"
+                    severity="danger"
+                    :disabled="!moveTo"
+                    :loading="movingBusy"
+                    @click="moveAndDelete"
+                />
+            </template>
+        </Dialog>
     </div>
 </template>

@@ -93,10 +93,8 @@ class ArticleService
                 'publish_at' => $publishAt,
                 'published_at' => null,
             ]),
-            ArticleStatus::DRAFT, ArticleStatus::REVIEW => $article->forceFill([
-                'publish_at' => null,
-                'published_at' => null,
-            ]),
+            // Keep the first publication date so republishing doesn't re-date the story.
+            ArticleStatus::DRAFT, ArticleStatus::REVIEW => $article->forceFill(['publish_at' => null]),
             ArticleStatus::ARCHIVED => $article->forceFill(['publish_at' => null]),
         };
     }
@@ -135,6 +133,8 @@ class ArticleService
         if (! $actor->can('update', $article)) {
             return false;
         }
+
+        $before = $article->status;
 
         switch ($action) {
             case 'publish':
@@ -185,6 +185,10 @@ class ArticleService
 
         if ($saved && in_array($action, ['breaking', 'unbreaking', 'unpublish'], true)) {
             $this->syncBreakingRecord($article, $actor);
+        }
+
+        if ($saved && in_array($action, ['publish', 'unpublish'], true)) {
+            app(EditorialWorkflow::class)->saved($article, $before, $actor);
         }
 
         return $saved;
@@ -241,6 +245,7 @@ class ArticleService
             $article->published_at = $article->publish_at ?? now();
             $article->publish_at = null;
             $article->save();
+            app(EditorialWorkflow::class)->saved($article, ArticleStatus::SCHEDULED, null);
             $count++;
         });
 
@@ -370,16 +375,19 @@ class ArticleService
                 continue;
             }
 
-            $existing = Tag::query()->whereHas('translations', fn ($query) => $query->where('name', $name))->first();
+            $existing = Tag::withTrashed()->whereHas('translations', fn ($query) => $query->where('name', $name))->first();
 
             if ($existing) {
+                if ($existing->trashed()) {
+                    $existing->restore();
+                }
+
                 $ids[] = $existing->id;
 
                 continue;
             }
 
-            $locale = preg_match('/^[\x00-\x7F]*$/', $name) === 1 ? 'en' : 'bn';
-            $locale = Locales::isValid($locale) ? $locale : Locales::default();
+            $locale = Locales::guessFromText($name);
 
             $tag = Tag::query()->create();
             $tag->translations()->create([

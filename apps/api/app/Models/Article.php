@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
@@ -132,6 +133,31 @@ class Article extends Model
     public function revisions(): HasMany
     {
         return $this->hasMany(ArticleRevision::class)->latest('id');
+    }
+
+    /**
+     * @return HasOne<ArticlePendingChange, $this>
+     */
+    public function pendingChange(): HasOne
+    {
+        return $this->hasOne(ArticlePendingChange::class);
+    }
+
+    /**
+     * @return HasMany<ArticleNote, $this>
+     */
+    public function notes(): HasMany
+    {
+        return $this->hasMany(ArticleNote::class)->latest('id');
+    }
+
+    /**
+     * Live or queued to go live: content changes by someone without publish
+     * rights wait for approval.
+     */
+    public function isApproved(): bool
+    {
+        return in_array($this->status, [ArticleStatus::PUBLISHED, ArticleStatus::SCHEDULED], true);
     }
 
     /**

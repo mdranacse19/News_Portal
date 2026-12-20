@@ -400,7 +400,9 @@ function preview(html: string, size = 280): string {
                         class="flex items-center justify-between gap-2 border-t border-border pt-2"
                     >
                         <span
-                            ><span class="text-muted-foreground">Kicker:</span>
+                            ><span class="text-muted-foreground"
+                                >Label above headline:</span
+                            >
                             {{ result.kicker }}</span
                         >
                         <Button

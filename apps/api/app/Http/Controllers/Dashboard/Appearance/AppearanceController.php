@@ -7,6 +7,7 @@ use App\Models\Article;
 use App\Models\Category;
 use App\Models\User;
 use App\Support\AppearanceSettings;
+use App\Support\InterfaceCatalog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -57,6 +58,7 @@ class AppearanceController extends Controller
         return Inertia::render('dashboard/appearance/Index', [
             'values' => AppearanceSettings::adminValues(),
             'presets' => AppearanceSettings::colorPresets(),
+            'previewText' => app(InterfaceCatalog::class)->previewText(),
             'featuredArticles' => $featuredArticles,
             'menuCategories' => $menuCategories,
             'editable' => $actor->can('appearance_update'),

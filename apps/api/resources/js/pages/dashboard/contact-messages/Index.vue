@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDateTime } from '@/lib/datetime';
 import { Head, Link } from '@inertiajs/vue3';
 import Column from 'primevue/column';
 import DataTable from 'primevue/datatable';
@@ -14,6 +15,7 @@ import { dashboard } from '@/routes';
 import { index, show } from '@/routes/contact-messages';
 import type { ContactStatus } from '@/components/engagement/ContactStatusTag.vue';
 import type { Paginated } from '@/types/pagination';
+import EmptyState from '@/components/content/EmptyState.vue';
 
 defineOptions({
     layout: {
@@ -59,7 +61,7 @@ const statusOptions = computed(() => [
 <template>
     <Head title="Contact messages" />
 
-    <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
+    <div class="admin-page">
         <Heading
             title="Contact messages"
             description="Sent by readers through the contact page."
@@ -101,7 +103,13 @@ const statusOptions = computed(() => [
                             />
                         </IconField>
                     </template>
-                    <template #empty>The inbox is empty.</template>
+                    <template #empty>
+                        <EmptyState
+                            icon="pi-envelope"
+                            title="The inbox is empty"
+                            text="Messages sent from the Contact page on the public site arrive here."
+                        />
+                    </template>
 
                     <Column header="From" class="w-56">
                         <template #body="{ data }">
@@ -131,7 +139,7 @@ const statusOptions = computed(() => [
                         <template #body="{ data }">
                             <span class="text-xs font-normal">{{
                                 data.created_at
-                                    ? new Date(data.created_at).toLocaleString()
+                                    ? formatDateTime(data.created_at)
                                     : '—'
                             }}</span>
                         </template>

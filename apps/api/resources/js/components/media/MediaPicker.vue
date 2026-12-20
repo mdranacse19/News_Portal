@@ -186,13 +186,13 @@ watch(visible, (open) => {
             <li v-for="media in items" :key="media.id" class="relative">
                 <span
                     v-if="picked.has(media.id)"
-                    class="absolute top-1 right-1 z-10 flex size-5 items-center justify-center rounded-full bg-[#b80000] text-white"
+                    class="absolute top-1 right-1 z-10 flex size-5 items-center justify-center rounded-full bg-primary text-white"
                     aria-label="Added"
                     ><i class="pi pi-check text-[10px]"
                 /></span>
                 <button
                     type="button"
-                    class="group block w-full overflow-hidden rounded-lg border border-border text-left focus:ring-2 focus:ring-[#b80000] focus:outline-none"
+                    class="group block w-full overflow-hidden rounded-lg border border-border text-left focus:ring-2 focus:ring-ring focus:outline-none"
                     :title="media.original_name"
                     @click="choose(media)"
                 >

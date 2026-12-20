@@ -6,6 +6,7 @@ use App\Enums\AdPlacement;
 use App\Enums\MediaType;
 use App\Http\Controllers\Controller;
 use App\Models\SeoDefault;
+use App\Support\AppearanceSettings;
 use App\Support\Locales;
 use App\Support\SiteSettings;
 use Illuminate\Http\RedirectResponse;
@@ -76,7 +77,7 @@ class SiteSettingsController extends Controller
         $rules = [];
 
         foreach (Locales::all() as $locale) {
-            $rules["{$locale}.site_name"] = ['required', 'string', 'max:120'];
+            $rules["{$locale}.site_name"] = ['nullable', 'string', 'max:120'];
             $rules["{$locale}.title_separator"] = ['required', 'string', 'max:8'];
             $rules["{$locale}.default_title"] = ['nullable', 'string', 'max:190'];
             $rules["{$locale}.default_description"] = ['nullable', 'string', 'max:500'];
@@ -91,11 +92,18 @@ class SiteSettingsController extends Controller
                 $row = $data[$locale];
                 $row['twitter_handle'] = filled($row['twitter_handle'] ?? null) ? '@'.ltrim($row['twitter_handle'], '@') : null;
 
-                SeoDefault::query()->updateOrCreate(['locale' => $locale], $row);
+                if (blank($row['site_name'] ?? null)) {
+                    unset($row['site_name']);
+                }
+
+                $defaults = SeoDefault::query()->firstOrNew(['locale' => $locale]);
+                $defaults->fill($row);
+                $defaults->site_name ??= AppearanceSettings::siteName($locale) ?? (string) config('app.name');
+                $defaults->save();
             }
         });
 
-        $this->toast('SEO defaults were saved.');
+        $this->toast('Search and sharing settings were saved.');
 
         return back();
     }

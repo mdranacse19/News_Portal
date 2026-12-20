@@ -6,6 +6,7 @@ use App\Models\ArticleTranslation;
 use App\Services\PublicApi\ArticleFeed;
 use App\Services\PublicApi\PublicCache;
 use App\Services\PublicApi\SeoBuilder;
+use App\Support\InterfaceCatalog;
 use App\Support\PublicUrl;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -14,6 +15,7 @@ use Illuminate\Support\Str;
 
 class SearchController extends ApiController
 {
+    /** Built-in copy when the interface catalog has no "search.title" text. */
     private const LABEL = ['bn' => 'অনুসন্ধান', 'en' => 'Search'];
 
     /**
@@ -39,7 +41,7 @@ class SearchController extends ApiController
                     'pagination' => $this->pagination($articles),
                     'seo' => $this->seo->build($locale, [
                         'path' => PublicUrl::search($locale),
-                        'title' => (self::LABEL[$locale] ?? 'Search').': '.$term,
+                        'title' => app(InterfaceCatalog::class)->text('search.title', $locale, self::LABEL[$locale] ?? 'Search').': '.$term,
                         'robots' => SeoBuilder::ROBOTS_NOINDEX,
                     ]),
                 ],

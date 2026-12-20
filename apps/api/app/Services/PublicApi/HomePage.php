@@ -10,6 +10,7 @@ use App\Models\Banner;
 use App\Models\Gallery;
 use App\Models\HomepageSection;
 use App\Support\AppearanceSettings;
+use App\Support\InterfaceCatalog;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -135,13 +136,38 @@ class HomePage
         return [
             'id' => $section->id,
             'type' => $section->type->value,
-            'title' => $section->title[$locale] ?? $category['name'] ?? $section->titleFor($locale),
+            'title' => $this->sectionTitle($section, $locale, $category['name'] ?? null),
             'layout' => $section->settings['layout'] ?? 'grid',
             'tone' => $section->settings['tone'] ?? 'flat',
             'category' => $category,
             'item_type' => $section->type->listsGalleries() ? 'gallery' : 'article',
             'items' => $items,
         ];
+    }
+
+    /**
+     * The title typed for this language, else the category name or the
+     * built-in label in this language, so English pages never show Bangla
+     * headings.
+     */
+    private function sectionTitle(HomepageSection $section, string $locale, ?string $categoryName): ?string
+    {
+        $typed = $section->title[$locale] ?? null;
+
+        if (filled($typed)) {
+            return (string) $typed;
+        }
+
+        $key = match ($section->type) {
+            HomepageSectionType::CATEGORY => null,
+            HomepageSectionType::LATEST => 'home.latest',
+            HomepageSectionType::FEATURED => 'home.featured',
+            HomepageSectionType::POPULAR => 'home.popular',
+            HomepageSectionType::VIDEO, HomepageSectionType::VIDEO_GALLERY => 'gallery.videos',
+            HomepageSectionType::PHOTO_GALLERY => 'gallery.photos',
+        };
+
+        return $categoryName ?? ($key ? app(InterfaceCatalog::class)->text($key, $locale) : null);
     }
 
     /**

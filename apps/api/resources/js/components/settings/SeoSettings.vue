@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { useForm, usePage } from '@inertiajs/vue3';
+import { useFormGuard } from '@/composables/useUnsavedChanges';
+import { Link, useForm, usePage } from '@inertiajs/vue3';
 import InputText from 'primevue/inputtext';
 import Textarea from 'primevue/textarea';
 import { computed } from 'vue';
@@ -7,6 +8,7 @@ import FormField from '@/components/content/FormField.vue';
 import MediaField from '@/components/media/MediaField.vue';
 import SettingsPanel from '@/components/settings/SettingsPanel.vue';
 import { clone } from '@/lib/utils';
+import { index as appearance } from '@/routes/appearance';
 import { update } from '@/routes/site-settings';
 import type { SeoLocaleValues } from '@/types/settings';
 
@@ -34,12 +36,14 @@ function submit(): void {
         ),
     ).put(update('seo').url, { preserveScroll: true });
 }
+
+useFormGuard(form);
 </script>
 
 <template>
     <SettingsPanel
-        title="SEO defaults"
-        description="Used when a page has no title, description or share image of its own."
+        title="Search and sharing"
+        description="What Google and social media show when a page has no title, description or picture of its own."
         icon="pi pi-search"
         :editable="editable"
         :processing="form.processing"
@@ -55,18 +59,15 @@ function submit(): void {
                 {{ localeNames[locale] ?? locale }}
             </h3>
             <div class="grid gap-4 md:grid-cols-3">
-                <FormField
-                    class="md:col-span-2"
-                    label="Site name"
-                    :input-id="`site_name-${locale}`"
-                    :error="error(`${locale}.site_name`)"
-                >
-                    <InputText
-                        :id="`site_name-${locale}`"
-                        v-model="form[locale].site_name"
-                        class="w-full"
-                    />
-                </FormField>
+                <p class="text-sm text-muted-foreground md:col-span-2">
+                    The site name shown in search results and page titles comes
+                    from
+                    <Link
+                        :href="appearance()"
+                        class="font-medium text-primary underline-offset-4 hover:underline"
+                        >Appearance Studio → Brand and colours</Link
+                    >, so it only needs to be typed once.
+                </p>
                 <FormField
                     label="Title separator"
                     :input-id="`title_separator-${locale}`"

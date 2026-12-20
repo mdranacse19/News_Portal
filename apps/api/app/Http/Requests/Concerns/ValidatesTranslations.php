@@ -29,11 +29,17 @@ trait ValidatesTranslations
 
             $rules["translations.{$locale}"] = ['nullable', 'array'];
 
+            $content = collect(array_keys($fields))
+                ->reject(fn (string $field): bool => $field === $required)
+                ->map(fn (string $field): string => "translations.{$locale}.{$field}")
+                ->implode(',');
+            $withContent = $content === '' ? [] : ["required_with:{$content}"];
+
             foreach ($fields as $field => $fieldRules) {
                 $presence = match (true) {
                     $field !== $required => ['nullable'],
                     $others === '' => ['required'],
-                    default => ['nullable', "required_without_all:{$others}"],
+                    default => ['nullable', "required_without_all:{$others}", ...$withContent],
                 };
 
                 $rules["translations.{$locale}.{$field}"] = [...$presence, ...$fieldRules];
@@ -53,11 +59,31 @@ trait ValidatesTranslations
         $attributes = [];
 
         foreach (Locales::all() as $locale) {
-            $name = config("news.locale_names.{$locale}", $locale);
+            $name = Locales::name($locale);
             $attributes["translations.{$locale}.{$required}"] = "{$label} ({$name})";
         }
 
         return $attributes;
+    }
+
+    /**
+     * A language tab with content but no required field would otherwise be
+     * dropped on save, so say so instead of the generic `required_with` text.
+     *
+     * @return array<string, string>
+     */
+    protected function translationMessages(string $required, string $label): array
+    {
+        $messages = [];
+        $label = strtolower($label);
+
+        foreach (Locales::all() as $locale) {
+            $name = Locales::name($locale);
+            $messages["translations.{$locale}.{$required}.required_with"] =
+                "Add a {$label} for {$name}, or clear the other {$name} fields. A language without a {$label} is not saved.";
+        }
+
+        return $messages;
     }
 
     /**

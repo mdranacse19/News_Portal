@@ -7,7 +7,7 @@ defineProps<{
 </script>
 
 <template>
-    <nav v-if="items.length > 1" aria-label="Breadcrumb" class="text-sm">
+    <nav v-if="items.length > 1" :aria-label="$t('nav.breadcrumb')" class="text-sm">
         <ol class="flex flex-wrap items-center gap-1 text-muted">
             <li v-for="(item, index) in items" :key="item.url" class="flex items-center gap-1">
                 <AppIcon v-if="index > 0" name="chevronRight" :size="14" />

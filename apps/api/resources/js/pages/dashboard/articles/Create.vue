@@ -3,6 +3,7 @@ import { Head } from '@inertiajs/vue3';
 import ArticleForm from '@/components/articles/ArticleForm.vue';
 import type { ArticleFormValues } from '@/components/articles/ArticleForm.vue';
 import Heading from '@/components/Heading.vue';
+import { useContentLanguages } from '@/composables/useContentLanguages';
 import { emptyTranslations } from '@/composables/useTranslationsForm';
 import { dashboard } from '@/routes';
 import { index, store } from '@/routes/articles';
@@ -30,6 +31,8 @@ const props = defineProps<{
     };
     defaults: { author_id: number | null };
 }>();
+
+const { listLabel: languageList } = useContentLanguages();
 
 const initial: ArticleFormValues = {
     status: 'draft',
@@ -59,10 +62,10 @@ const initial: ArticleFormValues = {
 <template>
     <Head title="New article" />
 
-    <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
+    <div class="admin-page">
         <Heading
             title="New article"
-            description="Write in বাংলা, English, or both."
+            :description="`Write in ${languageList}. Leave a language completely empty to skip it; a language needs a headline to be saved.`"
         />
         <ArticleForm
             :action="store()"
@@ -71,7 +74,6 @@ const initial: ArticleFormValues = {
             :categories="categories"
             :authors="authors"
             :can="can"
-            submit-label="Save article"
         />
     </div>
 </template>

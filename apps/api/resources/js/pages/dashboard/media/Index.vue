@@ -10,15 +10,25 @@ import Paginator from 'primevue/paginator';
 import type { PageState } from 'primevue/paginator';
 import SelectButton from 'primevue/selectbutton';
 import { useConfirm } from 'primevue/useconfirm';
-import { useToast } from 'primevue/usetoast';
-import { ref } from 'vue';
+import { useToast } from '@/composables/useToast';
+import { ref, watch } from 'vue';
+import TrashToggle from '@/components/content/TrashToggle.vue';
+import { formatDateTime } from '@/lib/datetime';
 import FormField from '@/components/content/FormField.vue';
 import Heading from '@/components/Heading.vue';
 import { useTableQuery } from '@/composables/useTableQuery';
 import { hasPermission } from '@/lib/authorization';
-import { errorMessage, formatBytes, postJson } from '@/lib/http';
+import { errorMessage, formatBytes, getJson, postJson } from '@/lib/http';
 import { dashboard } from '@/routes';
-import { destroy, index, store, update } from '@/routes/media';
+import {
+    destroy,
+    forceDestroy,
+    index,
+    restore,
+    store,
+    update,
+    usage,
+} from '@/routes/media';
 import type { MediaItem } from '@/types/content';
 import type { Paginated } from '@/types/pagination';
 
@@ -31,10 +41,17 @@ defineOptions({
     },
 });
 
+type LibraryItem = MediaItem & { deleted_at?: string | null };
+
 const props = defineProps<{
-    media: Paginated<MediaItem>;
-    filters: { search: string | null; type: MediaItem['type'] | null };
+    media: Paginated<LibraryItem>;
+    filters: {
+        search: string | null;
+        type: MediaItem['type'] | null;
+        trashed: boolean;
+    };
     limits: { image_kb: number; video_kb: number; accept: string };
+    trashDays: number;
 }>();
 
 const page = usePage();
@@ -46,7 +63,10 @@ const type = ref<string>(props.filters.type ?? 'all');
 const { search, visit, setFilter } = useTableQuery(() => index().url, {
     search: props.filters.search,
     type: props.filters.type,
+    trashed: props.filters.trashed,
 });
+const trashed = ref(props.filters.trashed);
+watch(trashed, (value) => setFilter('trashed', value));
 
 const types = [
     { label: 'All', value: 'all' },
@@ -97,12 +117,21 @@ async function upload(event: Event): Promise<void> {
     router.reload({ only: ['media'] });
 }
 
-const selected = ref<MediaItem | null>(null);
+const selected = ref<LibraryItem | null>(null);
 const form = useForm({
     alt: {} as Record<string, string | null>,
     caption: {} as Record<string, string | null>,
     credit: null as string | null,
 });
+
+// Editors edit any file; uploaders edit the details of their own.
+function canEdit(item: LibraryItem | null): boolean {
+    if (item?.deleted_at) {
+        return false;
+    }
+
+    return hasPermission('media_update') || !!item?.can_update;
+}
 
 function open(item: MediaItem): void {
     selected.value = item;
@@ -127,15 +156,63 @@ function save(): void {
     });
 }
 
-function remove(item: MediaItem): void {
+type Usage = { stories: number; galleries: number; other: number };
+
+function usageText(used: Usage | null): string {
+    if (!used) {
+        return 'We could not check where it is used.';
+    }
+
+    const parts = [
+        used.stories ? `${used.stories} story(ies)` : '',
+        used.galleries ? `${used.galleries} gallery(ies)` : '',
+        used.other
+            ? `${used.other} other place(s) such as an author photo, banner or ad`
+            : '',
+    ].filter(Boolean);
+
+    return parts.length
+        ? `It is used in ${parts.join(', ')}. Those will show without it while it is in trash.`
+        : 'It is not used anywhere yet.';
+}
+
+async function remove(item: LibraryItem): Promise<void> {
+    const used = await getJson<Usage>(usage.url(item.id)).catch(() => null);
+
     confirm.require({
-        header: 'Delete file',
-        message: `Delete ${item.original_name}? Articles using it will lose the image.`,
+        header: 'Move file to trash',
+        message: `Move ${item.original_name} to trash? ${usageText(used)} You can restore it for ${props.trashDays} days; after that it is deleted for good.`,
         icon: 'pi pi-exclamation-triangle',
-        acceptProps: { label: 'Delete', severity: 'danger' },
+        acceptProps: { label: 'Move to trash', severity: 'danger' },
         rejectProps: { label: 'Cancel', severity: 'secondary', text: true },
         accept: () =>
             router.delete(destroy(item.id).url, {
+                preserveScroll: true,
+                onSuccess: () => (selected.value = null),
+            }),
+    });
+}
+
+function restoreItem(item: LibraryItem): void {
+    router.post(
+        restore.url(item.id),
+        {},
+        {
+            preserveScroll: true,
+            onSuccess: () => (selected.value = null),
+        },
+    );
+}
+
+function deleteForever(item: LibraryItem): void {
+    confirm.require({
+        header: 'Delete for good',
+        message: `Delete ${item.original_name} for good? This cannot be undone.`,
+        icon: 'pi pi-exclamation-triangle',
+        acceptProps: { label: 'Delete for good', severity: 'danger' },
+        rejectProps: { label: 'Cancel', severity: 'secondary', text: true },
+        accept: () =>
+            router.delete(forceDestroy.url(item.id), {
                 preserveScroll: true,
                 onSuccess: () => (selected.value = null),
             }),
@@ -155,11 +232,11 @@ function onPage(event: PageState): void {
 <template>
     <Head title="Media Library" />
 
-    <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
-        <div class="flex flex-wrap items-start justify-between gap-4">
+    <div class="admin-page">
+        <div class="admin-page__header">
             <Heading
                 title="Media Library"
-                :description="`Photos, videos and documents. Images up to ${Math.round(limits.image_kb / 1024)} MB, videos up to ${Math.round(limits.video_kb / 1024)} MB.`"
+                :description="`Photos (auto-converted to WebP), videos and documents. Images up to ${Math.round(limits.image_kb / 1024)} MB, videos up to ${Math.round(limits.video_kb / 1024)} MB.`"
             />
             <template v-if="hasPermission('media_upload')">
                 <input
@@ -207,6 +284,7 @@ function onPage(event: PageState): void {
                         size="small"
                     />
                 </IconField>
+                <TrashToggle v-model="trashed" />
                 <SelectButton
                     v-model="type"
                     :options="types"
@@ -224,7 +302,11 @@ function onPage(event: PageState): void {
                 v-if="!media.data.length"
                 class="p-10 text-center text-sm text-muted-foreground"
             >
-                No files found.
+                {{
+                    filters.trashed
+                        ? `Trash is empty. Deleted files wait here for ${trashDays} days.`
+                        : 'No files found.'
+                }}
             </div>
             <ul
                 v-else
@@ -233,7 +315,7 @@ function onPage(event: PageState): void {
                 <li v-for="item in media.data" :key="item.id">
                     <button
                         type="button"
-                        class="group block w-full overflow-hidden rounded-lg border border-border text-left hover:border-[#b80000] focus:ring-2 focus:ring-[#b80000] focus:outline-none"
+                        class="group block w-full overflow-hidden rounded-lg border border-border text-left hover:border-primary focus:ring-2 focus:ring-ring focus:outline-none"
                         @click="open(item)"
                     >
                         <img
@@ -267,6 +349,12 @@ function onPage(event: PageState): void {
                                         item.height
                                     }}</template
                                 >
+                            </div>
+                            <div
+                                v-if="item.deleted_at"
+                                class="text-[11px] text-destructive"
+                            >
+                                Deleted {{ formatDateTime(item.deleted_at) }}
                             </div>
                         </div>
                     </button>
@@ -341,6 +429,7 @@ function onPage(event: PageState): void {
                     <template v-for="locale in locales" :key="locale">
                         <FormField
                             :label="`Alt text (${localeNames[locale] ?? locale})`"
+                            help="Describes the picture for blind readers and search engines, e.g. “Flooded street in Sylhet”."
                             :input-id="`alt-${locale}`"
                             :error="
                                 (form.errors as Record<string, string>)[
@@ -354,7 +443,7 @@ function onPage(event: PageState): void {
                                 v-model="form.alt[locale]"
                                 class="w-full"
                                 :lang="locale"
-                                :disabled="!hasPermission('media_update')"
+                                :disabled="!canEdit(selected)"
                             />
                         </FormField>
                         <FormField
@@ -366,7 +455,7 @@ function onPage(event: PageState): void {
                                 v-model="form.caption[locale]"
                                 class="w-full"
                                 :lang="locale"
-                                :disabled="!hasPermission('media_update')"
+                                :disabled="!canEdit(selected)"
                             />
                         </FormField>
                     </template>
@@ -380,10 +469,31 @@ function onPage(event: PageState): void {
                             v-model="form.credit"
                             class="w-full"
                             placeholder="Photo: AFP"
-                            :disabled="!hasPermission('media_update')"
+                            :disabled="!canEdit(selected)"
                         />
                     </FormField>
-                    <div class="flex justify-between gap-2 pt-2">
+                    <div
+                        v-if="selected.deleted_at"
+                        class="flex justify-between gap-2 pt-2"
+                    >
+                        <template v-if="hasPermission('media_delete')">
+                            <Button
+                                type="button"
+                                label="Delete for good"
+                                icon="pi pi-times"
+                                severity="danger"
+                                text
+                                @click="deleteForever(selected)"
+                            />
+                            <Button
+                                type="button"
+                                label="Restore"
+                                icon="pi pi-replay"
+                                @click="restoreItem(selected)"
+                            />
+                        </template>
+                    </div>
+                    <div v-else class="flex justify-between gap-2 pt-2">
                         <Button
                             v-if="hasPermission('media_delete')"
                             type="button"
@@ -395,7 +505,7 @@ function onPage(event: PageState): void {
                         />
                         <span v-else />
                         <Button
-                            v-if="hasPermission('media_update')"
+                            v-if="canEdit(selected)"
                             type="submit"
                             label="Save details"
                             icon="pi pi-check"

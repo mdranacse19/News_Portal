@@ -21,14 +21,42 @@ enum AdPlacement: string
 
     public function label(): string
     {
-        return ucwords(str_replace('_', ' ', $this->value));
+        return match ($this) {
+            self::HEADER => 'Every page — below the menu',
+            self::HOME_TOP => 'Homepage — below the top stories',
+            self::HOME_MIDDLE => 'Homepage — middle',
+            self::HOME_BOTTOM => 'Homepage — bottom',
+            self::SIDEBAR_TOP => 'Homepage side column — top',
+            self::SIDEBAR_BOTTOM => 'Homepage side column — bottom',
+            self::ARTICLE_TOP => 'Story — above the text',
+            self::ARTICLE_INLINE => 'Story — in the middle of the text',
+            self::ARTICLE_BOTTOM => 'Story — after the text',
+            self::CATEGORY_TOP => 'Category and tag pages — top',
+            self::FOOTER => 'Every page — above the footer',
+        };
     }
 
     /**
-     * @return list<array{value: string, label: string}>
+     * Image size that fits the space without scaling, as width×height pixels.
+     */
+    public function size(): string
+    {
+        return match ($this) {
+            self::SIDEBAR_TOP, self::SIDEBAR_BOTTOM, self::ARTICLE_INLINE => '300×250',
+            self::HOME_TOP, self::HOME_MIDDLE, self::HOME_BOTTOM => '970×90 or 970×250',
+            default => '728×90',
+        };
+    }
+
+    /**
+     * @return list<array{value: string, label: string, size: string}>
      */
     public static function options(): array
     {
-        return array_map(fn (self $placement) => ['value' => $placement->value, 'label' => $placement->label()], self::cases());
+        return array_map(fn (self $placement) => [
+            'value' => $placement->value,
+            'label' => $placement->label(),
+            'size' => $placement->size(),
+        ], self::cases());
     }
 }

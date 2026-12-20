@@ -35,11 +35,16 @@ function move(step: number) {
     index.value = (index.value + step + props.items.length) % props.items.length;
 }
 
+/** 1 for left-to-right pages, -1 for right-to-left, so arrows and swipes follow reading order. */
+function forward(): 1 | -1 {
+    return document.documentElement.dir === 'rtl' ? -1 : 1;
+}
+
 function onKey(event: KeyboardEvent) {
     if (event.key === 'ArrowRight') {
-        move(1);
+        move(forward());
     } else if (event.key === 'ArrowLeft') {
-        move(-1);
+        move(-forward());
     }
 }
 
@@ -53,7 +58,7 @@ function onTouchEnd(event: TouchEvent) {
     const end = event.changedTouches[0]?.clientX;
 
     if (touchX !== null && end !== undefined && Math.abs(end - touchX) > 50) {
-        move(end < touchX ? 1 : -1);
+        move(end < touchX ? forward() : -forward());
     }
 
     touchX = null;
@@ -97,20 +102,20 @@ function onTouchEnd(event: TouchEvent) {
                 <button
                     v-if="items.length > 1"
                     type="button"
-                    class="absolute left-2 flex h-12 w-12 items-center justify-center rounded-full bg-black/50 hover:bg-white/20 md:left-4"
+                    class="absolute start-2 flex h-12 w-12 items-center justify-center rounded-full bg-black/50 hover:bg-white/20 md:start-4"
                     :aria-label="$t('gallery.previous')"
                     @click="move(-1)"
                 >
-                    <AppIcon name="chevronLeft" :size="28" />
+                    <AppIcon name="chevronLeft" class="rtl:-scale-x-100" :size="28" />
                 </button>
                 <button
                     v-if="items.length > 1"
                     type="button"
-                    class="absolute right-2 flex h-12 w-12 items-center justify-center rounded-full bg-black/50 hover:bg-white/20 md:right-4"
+                    class="absolute end-2 flex h-12 w-12 items-center justify-center rounded-full bg-black/50 hover:bg-white/20 md:end-4"
                     :aria-label="$t('gallery.next')"
                     @click="move(1)"
                 >
-                    <AppIcon name="chevronRight" :size="28" />
+                    <AppIcon name="chevronRight" class="rtl:-scale-x-100" :size="28" />
                 </button>
             </div>
 

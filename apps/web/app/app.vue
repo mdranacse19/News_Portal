@@ -1,10 +1,11 @@
 <script setup lang="ts">
 // SEO tags come from the API per page; i18n only sets lang/dir here.
 const localeHead = useLocaleHead({ dir: true, lang: true, seo: false });
-const { t, locale } = useI18n();
+const { current: currentLanguage } = useCurrentLanguage();
 const localePath = useLocalePath();
 const absolute = useSiteUrl();
 const site = useSite();
+const loader = useLoader();
 
 const HEX_RE = /^#[0-9A-Fa-f]{6}$/;
 
@@ -14,7 +15,7 @@ function safeHex(color: string | undefined, fallback: string): string {
 
 const theme = computed(() => site.value?.appearance?.theme);
 const brandColor = computed(() => safeHex(theme.value?.brand_color, '#b80000'));
-const siteName = computed(() => theme.value?.site_name?.[locale.value] || t('site.name'));
+const siteName = useSiteName();
 const siteLogo = computed(() => theme.value?.logo_light_url || absolute('/favicon.svg'));
 
 const themeCss = computed(() => {
@@ -31,7 +32,8 @@ const themeCss = computed(() => {
 });
 
 useHead(() => ({
-    htmlAttrs: localeHead.value.htmlAttrs,
+    // data-font selects the script's typefaces in main.css.
+    htmlAttrs: { ...localeHead.value.htmlAttrs, 'data-font': currentLanguage.value.font_stack ?? 'system' },
     meta: [{ key: 'theme-color', name: 'theme-color', content: brandColor.value }],
     link: theme.value?.favicon_url ? [{ key: 'site-favicon', rel: 'icon', href: theme.value.favicon_url }] : [],
     style: themeCss.value ? [{ key: 'appearance-tokens', innerHTML: themeCss.value }] : [],
@@ -44,7 +46,7 @@ useJsonLd(
             '@type': 'WebSite',
             name: siteName.value,
             url: absolute(localePath('/')),
-            inLanguage: locale.value === 'bn' ? 'bn-BD' : 'en-US',
+            inLanguage: currentLanguage.value.language,
             potentialAction: {
                 '@type': 'SearchAction',
                 target: `${absolute(localePath('/search'))}?q={search_term_string}`,
@@ -64,7 +66,7 @@ useJsonLd(
 </script>
 
 <template>
-    <NuxtLoadingIndicator :color="brandColor" :height="3" />
+    <NuxtLoadingIndicator v-if="loader.topBar.value" :color="brandColor" :height="3" />
     <NuxtLayout>
         <NuxtPage />
     </NuxtLayout>

@@ -30,7 +30,7 @@ const title =
 <template>
     <Head :title="`Edit ${title}`" />
 
-    <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
+    <div class="admin-page">
         <Heading :title="`Edit ${title}`" />
         <CategoryForm
             :action="update(category.id)"

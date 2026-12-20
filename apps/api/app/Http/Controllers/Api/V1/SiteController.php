@@ -30,11 +30,14 @@ class SiteController extends ApiController
                 ...SiteSettings::publicPayload(),
                 'appearance' => AppearanceSettings::publicPayload(),
                 'breaking' => $this->breaking->forAllLocales(),
+                'pages' => PageController::footerLinks(),
             ],
         ]);
 
         // The cache stores plain arrays only (no objects); `slots` must still be a JSON object.
         $payload['data']['adsense']['slots'] = (object) $payload['data']['adsense']['slots'];
+        $payload['data']['pages'] = (object) $payload['data']['pages'];
+        $payload['data']['contact']['hours_localized'] = (object) $payload['data']['contact']['hours_localized'];
 
         return $this->json($payload);
     }

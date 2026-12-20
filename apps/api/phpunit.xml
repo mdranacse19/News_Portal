@@ -33,5 +33,6 @@
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
         <env name="ADMIN_REQUIRE_2FA" value="false"/>
+        <env name="FRONTEND_CACHE_PURGE" value="false"/>
     </php>
 </phpunit>

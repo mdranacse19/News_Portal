@@ -19,7 +19,7 @@ import Message from 'primevue/message';
 import Select from 'primevue/select';
 import Tag from 'primevue/tag';
 import { useConfirm } from 'primevue/useconfirm';
-import { useToast } from 'primevue/usetoast';
+import { useToast } from '@/composables/useToast';
 import { onMounted, ref, watch } from 'vue';
 
 interface LogEntry {

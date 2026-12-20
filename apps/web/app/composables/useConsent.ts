@@ -23,12 +23,26 @@ export function useConsentChoice() {
     }
 
     function decide(value: ConsentChoice): void {
+        const withdrawn = choice.value === 'granted' && value === 'denied';
+
         cookie.value = value;
         choice.value = value;
         restored.value = true;
+
+        // Trackers already loaded cannot be unloaded; a fresh page drops them.
+        if (withdrawn && import.meta.client) {
+            window.location.reload();
+        }
     }
 
-    return { choice, restored, restore, decide };
+    /** Clears the stored choice so the cookie banner asks again. */
+    function reopen(): void {
+        cookie.value = null;
+        choice.value = null;
+        restored.value = true;
+    }
+
+    return { choice, restored, restore, decide, reopen };
 }
 
 /**
@@ -37,11 +51,19 @@ export function useConsentChoice() {
  */
 export function useConsent() {
     const site = useSite();
-    const { choice, restored, decide } = useConsentChoice();
+    const { choice, restored, decide, reopen } = useConsentChoice();
 
     const required = computed(() => site.value?.consent.required ?? true);
     const allowed = computed(() => !required.value || (restored.value && choice.value === 'granted'));
     const pending = computed(() => !!site.value && required.value && restored.value && choice.value === null);
 
-    return { choice, required, allowed, pending, decide };
+    return { choice, required, allowed, pending, decide, reopen };
+}
+
+/** The published Site Page with a given key (e.g. privacy) in the current language. */
+export function useSitePage(key: string) {
+    const site = useSite();
+    const { locale } = useI18n();
+
+    return computed(() => site.value?.pages?.[locale.value]?.find((page) => page.key === key) ?? null);
 }

@@ -11,6 +11,7 @@ export type GeneralSettingsValues = {
     contact_email: string | null;
     contact_phone: string | null;
     support_hours: string | null;
+    support_hours_localized: Record<string, string | null>;
     chat_url: string | null;
     notify_email: string | null;
 };

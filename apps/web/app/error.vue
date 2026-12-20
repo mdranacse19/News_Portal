@@ -8,10 +8,13 @@ const props = defineProps<{
 const { t } = useI18n();
 const localePath = useLocalePath();
 
-const notFound = computed(() => props.error.statusCode === 404);
+// A malformed address (bad ?page=, unknown filter) is a page that does not exist, not an outage.
+const notFound = computed(() => [400, 404, 422].includes(props.error.statusCode ?? 500));
 const title = computed(() => (notFound.value ? t('error.notFoundTitle') : t('error.serverTitle')));
 
-useHead({ title: () => `${title.value} | ${t('site.name')}` });
+const siteName = useSiteName();
+
+useHead({ title: () => `${title.value} | ${siteName.value}` });
 useSeoMeta({ robots: 'noindex, follow' });
 
 const localeHead = useLocaleHead({ dir: true, lang: true, seo: false });
@@ -36,6 +39,9 @@ function home() {
             >
                 {{ t('error.backHome') }}
             </a>
+            <NuxtLink v-if="notFound" :to="localePath('/search')" class="mt-4 font-semibold text-brand underline" @click="clearError()">
+                {{ t('error.trySearch') }}
+            </NuxtLink>
         </div>
     </NuxtLayout>
 </template>

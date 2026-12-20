@@ -6,6 +6,7 @@
  */
 const localePath = useLocalePath();
 const { locale, t } = useI18n();
+const { current: currentLanguage, localized } = useCurrentLanguage();
 const { menu } = useCategories();
 const site = useSite();
 const now = useNow();
@@ -21,17 +22,17 @@ const navConfig = computed(() => site.value?.appearance?.navigation);
 const isCentered = computed(() => navConfig.value?.masthead_layout === 'centered');
 const isSticky = computed(() => navConfig.value?.sticky_nav !== false);
 
-const siteName = computed(() => theme.value?.site_name?.[locale.value] || t('site.name'));
+const siteName = useSiteName();
 const tagline = computed(() => theme.value?.tagline?.[locale.value] || t('site.tagline'));
 const logoUrl = computed(() => theme.value?.logo_light_url || null);
 
 const headerLinks = computed(() =>
-    (navConfig.value?.header_links ?? []).filter((link) => link.url && (link.label[locale.value] || link.label.bn || link.label.en)),
+    (navConfig.value?.header_links ?? []).filter((link) => link.url && localized(link.label)),
 );
 
 const formattedDate = computed(() => {
     try {
-        return new Intl.DateTimeFormat(locale.value === 'bn' ? 'bn-BD' : 'en-US', {
+        return new Intl.DateTimeFormat(currentLanguage.value.language, {
             weekday: 'long',
             year: 'numeric',
             month: 'long',
@@ -82,7 +83,7 @@ function isActive(url: string) {
 }
 
 function linkLabel(label: Record<string, string | null>): string {
-    return label[locale.value] || label.bn || label.en || '';
+    return localized(label);
 }
 
 function isExternalUrl(url: string): boolean {
@@ -120,7 +121,7 @@ function isExternalUrl(url: string): boolean {
                 <div class="flex items-center gap-2">
                     <button
                         type="button"
-                        class="-ml-2 flex h-10 w-10 items-center justify-center text-ink hover:text-brand lg:hidden"
+                        class="-ms-2 flex h-10 w-10 items-center justify-center text-ink hover:text-brand lg:hidden"
                         :aria-label="$t('nav.openMenu')"
                         aria-haspopup="dialog"
                         :aria-expanded="menuOpen"

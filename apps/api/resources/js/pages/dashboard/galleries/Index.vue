@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDateTime } from '@/lib/datetime';
 import { Head, Link, router } from '@inertiajs/vue3';
 import Button from 'primevue/button';
 import Column from 'primevue/column';
@@ -9,15 +10,17 @@ import InputText from 'primevue/inputtext';
 import SelectButton from 'primevue/selectbutton';
 import Tag from 'primevue/tag';
 import { useConfirm } from 'primevue/useconfirm';
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import type { GalleryType } from '@/components/galleries/GalleryForm.vue';
 import Heading from '@/components/Heading.vue';
 import { useTableQuery } from '@/composables/useTableQuery';
 import { hasPermission } from '@/lib/authorization';
 import { dashboard } from '@/routes';
-import { create, destroy, edit, index } from '@/routes/galleries';
+import { create, destroy, edit, index, restore } from '@/routes/galleries';
 import type { Translations } from '@/types/content';
 import type { Paginated } from '@/types/pagination';
+import EmptyState from '@/components/content/EmptyState.vue';
+import TrashToggle from '@/components/content/TrashToggle.vue';
 
 defineOptions({
     layout: {
@@ -43,14 +46,17 @@ const props = defineProps<{
     galleries: Paginated<GalleryRow>;
     type: GalleryType;
     types: GalleryType[];
-    filters: { search: string | null };
+    filters: { search: string | null; trashed: boolean };
 }>();
 
 const confirm = useConfirm();
 const { search, onPage, setFilter } = useTableQuery(() => index().url, {
     search: props.filters.search,
     type: props.type,
+    trashed: props.filters.trashed,
 });
+const trashed = ref(props.filters.trashed);
+watch(trashed, (value) => setFilter('trashed', value));
 
 const typeOptions = computed(() =>
     props.types.map((value) => ({
@@ -70,10 +76,10 @@ function titles(row: GalleryRow): string {
 
 function remove(row: GalleryRow): void {
     confirm.require({
-        header: 'Delete gallery',
-        message: `Move "${titles(row)}" to trash?`,
+        header: 'Move gallery to trash',
+        message: `Move "${titles(row)}" to trash? It leaves the site at once; you can restore it from Show trash.`,
         icon: 'pi pi-exclamation-triangle',
-        acceptProps: { label: 'Delete', severity: 'danger' },
+        acceptProps: { label: 'Move to trash', severity: 'danger' },
         rejectProps: { label: 'Cancel', severity: 'secondary', text: true },
         accept: () =>
             router.delete(destroy(row.id).url, { preserveScroll: true }),
@@ -84,8 +90,8 @@ function remove(row: GalleryRow): void {
 <template>
     <Head title="Galleries" />
 
-    <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
-        <div class="flex flex-wrap items-start justify-between gap-4">
+    <div class="admin-page">
+        <div class="admin-page__header">
             <Heading
                 title="Galleries"
                 description="Photo stories and video collections."
@@ -130,16 +136,34 @@ function remove(row: GalleryRow): void {
                     @page="onPage"
                 >
                     <template #header>
-                        <IconField>
-                            <InputIcon class="pi pi-search" />
-                            <InputText
-                                v-model="search"
-                                placeholder="Search galleries"
-                                size="small"
-                            />
-                        </IconField>
+                        <div
+                            class="flex flex-wrap items-center justify-between gap-3"
+                        >
+                            <IconField>
+                                <InputIcon class="pi pi-search" />
+                                <InputText
+                                    v-model="search"
+                                    placeholder="Search galleries"
+                                    size="small"
+                                />
+                            </IconField>
+                            <TrashToggle v-model="trashed" />
+                        </div>
                     </template>
-                    <template #empty>No galleries yet.</template>
+                    <template #empty>
+                        <EmptyState
+                            v-if="filters.trashed"
+                            icon="pi-trash"
+                            title="Trash is empty"
+                            text="Deleted galleries wait here until you restore them."
+                        />
+                        <EmptyState
+                            v-else
+                            icon="pi-images"
+                            title="No galleries yet"
+                            text="A gallery is a set of photos or videos with its own page on the site."
+                        />
+                    </template>
 
                     <Column header="Gallery">
                         <template #body="{ data }">
@@ -165,7 +189,9 @@ function remove(row: GalleryRow): void {
                                         {{ titles(data) }}
                                     </div>
                                     <a
-                                        v-if="data.public_url"
+                                        v-if="
+                                            data.public_url && !filters.trashed
+                                        "
                                         :href="data.public_url"
                                         target="_blank"
                                         rel="noopener"
@@ -208,9 +234,7 @@ function remove(row: GalleryRow): void {
                         <template #body="{ data }">
                             <span class="text-xs">{{
                                 data.published_at
-                                    ? new Date(
-                                          data.published_at,
-                                      ).toLocaleString()
+                                    ? formatDateTime(data.published_at)
                                     : '—'
                             }}</span>
                         </template>
@@ -220,7 +244,29 @@ function remove(row: GalleryRow): void {
                             ><span class="sr-only">Actions</span></template
                         >
                         <template #body="{ data }">
-                            <div class="flex justify-end gap-1">
+                            <div
+                                v-if="filters.trashed"
+                                class="flex justify-end gap-1"
+                            >
+                                <Button
+                                    v-if="
+                                        hasPermission(`gallery_${type}_delete`)
+                                    "
+                                    icon="pi pi-replay"
+                                    size="small"
+                                    text
+                                    rounded
+                                    aria-label="Restore"
+                                    @click="
+                                        router.post(
+                                            restore(data.id).url,
+                                            {},
+                                            { preserveScroll: true },
+                                        )
+                                    "
+                                />
+                            </div>
+                            <div v-else class="flex justify-end gap-1">
                                 <Link
                                     v-if="
                                         hasPermission(`gallery_${type}_update`)

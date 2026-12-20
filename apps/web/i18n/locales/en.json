@@ -2,7 +2,8 @@
     "site": {
         "name": "News Portal",
         "tagline": "Truthful, impartial, first",
-        "skipToContent": "Skip to main content"
+        "skipToContent": "Skip to main content",
+        "loading": "Loading…"
     },
     "nav": {
         "home": "Home",
@@ -16,7 +17,9 @@
         "closeMenu": "Close menu",
         "language": "Language",
         "sections": "Sections",
-        "main": "Main sections"
+        "main": "Main sections",
+        "notTranslated": "Not available in {language}",
+        "breadcrumb": "Breadcrumb"
     },
     "home": {
         "breaking": "Breaking",
@@ -39,7 +42,7 @@
         "published": "Published",
         "updated": "Updated",
         "readingTime": "{n} min read",
-        "related": "Read more",
+        "related": "Related stories",
         "tags": "Topics",
         "video": "Video",
         "imageCredit": "Image: {credit}",
@@ -74,7 +77,8 @@
         "submit": "Search",
         "results": "{n} results for “{q}”",
         "empty": "Nothing matched “{q}”. Try other words.",
-        "hint": "Type at least two characters."
+        "hint": "Type at least two characters.",
+        "languageNote": "Searches stories published in {language}."
     },
     "gallery": {
         "title": "Photos & videos",
@@ -105,20 +109,28 @@
         "failed": "Your message could not be sent. Please try again shortly.",
         "tooMany": "Too many attempts. Please wait a moment and try again.",
         "invalid": "Please check this field.",
-        "website": "Website (leave empty)"
+        "website": "Website (leave empty)",
+        "sent": "Thank you! Your message has reached us.",
+        "required": "Please fill this in.",
+        "badEmail": "Enter an email address like name{'@'}example.com.",
+        "tooShort": "Write at least 10 characters.",
+        "requiredNote": "Fields marked * are required."
     },
     "pagination": {
         "label": "Pages",
         "previous": "Previous page",
         "next": "Next page",
-        "position": "Page {current} of {total}"
+        "position": "Page {current} of {total}",
+        "pastEnd": "There are only {n} pages here.",
+        "lastPage": "Go to the last page"
     },
     "error": {
         "notFoundTitle": "Page not found",
         "notFoundText": "The page you are looking for has moved or no longer exists.",
         "serverTitle": "Something went wrong",
-        "serverText": "We are looking into it. Please try again in a moment.",
-        "backHome": "Back to the homepage"
+        "serverText": "This page could not be loaded right now. Please try again in a moment.",
+        "backHome": "Back to the homepage",
+        "trySearch": "Search the site"
     },
     "time": {
         "justNow": "Just now"
@@ -130,7 +142,8 @@
         "title": "Cookies",
         "message": "We use cookies for audience measurement and advertising. You can accept or decline; the news is free to read either way.",
         "accept": "Accept",
-        "decline": "Decline"
+        "decline": "Decline",
+        "privacy": "Privacy policy"
     },
     "social": {
         "facebook": "Facebook",
@@ -147,6 +160,11 @@
         "about": "About us",
         "follow": "Follow us",
         "sections": "Sections",
-        "more": "More"
+        "more": "More",
+        "cookieSettings": "Cookie settings",
+        "legal": "About this site"
+    },
+    "page": {
+        "updated": "Last updated {date}"
     }
 }

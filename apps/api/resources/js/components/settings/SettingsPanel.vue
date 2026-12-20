@@ -18,7 +18,7 @@ defineEmits<{ submit: [] }>();
 </script>
 
 <template>
-    <form class="admin-panel max-w-3xl" @submit.prevent="$emit('submit')">
+    <form class="admin-panel w-full" @submit.prevent="$emit('submit')">
         <header class="admin-panel__head">
             <span class="admin-panel__badge"><i :class="icon" /></span>
             <div>

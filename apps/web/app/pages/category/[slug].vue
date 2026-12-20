@@ -14,6 +14,7 @@ const { data, error } = await useApiData<CategoryResponse>(
 );
 
 throwIfFailed(error);
+await redirectIfMoved(data.value?.data.alternates);
 
 const absolute = useSiteUrl();
 const { t } = useI18n();
@@ -53,7 +54,11 @@ const firstPage = computed(() => page.value === 1);
 
         <NewsAdSlot placement="category_top" />
 
-        <NewsEmptyState v-if="!articles.length" :message="t('category.empty')" />
+        <NewsPastEndNotice
+            v-if="!articles.length && data && data.articles.pagination.current_page > data.articles.pagination.last_page && data.articles.pagination.total > 0"
+            :pagination="data.articles.pagination"
+        />
+        <NewsEmptyState v-else-if="!articles.length" :message="t('category.empty')" />
 
         <template v-else>
             <div v-if="firstPage" class="grid gap-6 border-b border-rule pb-8 lg:grid-cols-3">
@@ -65,7 +70,7 @@ const firstPage = computed(() => page.value === 1);
                     :show-category="false"
                     class="lg:col-span-2"
                 />
-                <div class="grid content-start gap-5 lg:border-l lg:border-rule lg:pl-6">
+                <div class="grid content-start gap-5 lg:border-s lg:border-rule lg:ps-6">
                     <NewsArticleCard
                         v-for="article in articles.slice(1, 4)"
                         :key="article.id"

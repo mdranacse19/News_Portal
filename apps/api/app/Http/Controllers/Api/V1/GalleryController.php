@@ -35,7 +35,7 @@ class GalleryController extends ApiController
     public function show(Request $request, string $slug): JsonResponse
     {
         $locale = $this->locale($request);
-        $gallery = Gallery::query()->published()->whereTranslatedSlug($slug, $locale)->firstOrFail();
+        $gallery = Gallery::query()->published()->whereCurrentOrOldSlug($slug, $locale)->firstOrFail();
 
         return $this->cached([PublicCache::GALLERIES], 'gallery', [$gallery->id, $locale], function () use ($gallery, $locale, $request): array {
             $gallery->load(['translations', 'cover', 'items.media']);

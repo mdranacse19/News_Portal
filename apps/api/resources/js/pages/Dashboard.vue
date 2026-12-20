@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { newsroomTimeZone } from '@/lib/datetime';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import {
     ArrowUpRight,
@@ -22,6 +23,10 @@ import {
 import Tag from 'primevue/tag';
 import type { Component } from 'vue';
 import { computed, ref } from 'vue';
+import GettingStarted from '@/components/GettingStarted.vue';
+import type { SetupStep } from '@/components/GettingStarted.vue';
+import SystemAlerts from '@/components/SystemAlerts.vue';
+import type { SystemAlert } from '@/components/SystemAlerts.vue';
 import { hasPermission } from '@/lib/authorization';
 import { dashboard } from '@/routes';
 import { index as appearanceIndex } from '@/routes/appearance';
@@ -108,6 +113,8 @@ const props = withDefaults(
             can_manage: boolean;
             items: BreakingPreviewItem[];
         };
+        systemAlerts?: SystemAlert[];
+        setup?: SetupStep[];
         recent: {
             id: number;
             title: string | null;
@@ -126,6 +133,8 @@ const props = withDefaults(
         topStories: () => [],
         workflowQueue: () => [],
         breakingDesk: () => ({ enabled: true, can_manage: false, items: [] }),
+        systemAlerts: () => [],
+        setup: () => [],
     },
 );
 
@@ -133,6 +142,7 @@ const page = usePage();
 const chartMetric = ref<'views' | 'published'>('views');
 
 const dateFormat = new Intl.DateTimeFormat(undefined, {
+    timeZone: newsroomTimeZone(),
     dateStyle: 'medium',
     timeStyle: 'short',
 });
@@ -191,7 +201,7 @@ const kpiCards = computed<KpiCard[]>(() => {
                 key: 'views',
                 label: 'Total readership',
                 value: a.views_total ?? 0,
-                subtext: `${a.bilingual_parity ?? 100}% bilingual BN/EN parity`,
+                subtext: `${a.bilingual_parity ?? 100}% of live stories are in every language`,
                 icon: Eye,
                 tone: 'blue',
             },
@@ -258,13 +268,13 @@ function barHeightPercent(day: VelocityDay): number {
 function toneClasses(tone: KpiCard['tone']): string {
     switch (tone) {
         case 'brand':
-            return 'bg-[#b80000]/10 text-[#b80000] dark:bg-red-500/20 dark:text-red-300';
+            return 'bg-primary/10 text-primary';
         case 'amber':
-            return 'bg-amber-500/12 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300';
+            return 'bg-warning-soft text-warning';
         case 'blue':
-            return 'bg-blue-500/10 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300';
+            return 'bg-info-soft text-info';
         case 'emerald':
-            return 'bg-emerald-500/10 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300';
+            return 'bg-success-soft text-success';
         default:
             return 'bg-muted text-muted-foreground';
     }
@@ -297,7 +307,10 @@ function formatExpiry(iso: string | null): string {
 <template>
     <Head title="Dashboard" />
 
-    <div class="flex h-full flex-1 flex-col gap-5 p-4 md:p-6">
+    <div class="admin-page">
+        <SystemAlerts :alerts="systemAlerts" />
+        <GettingStarted :steps="setup" />
+
         <section
             class="admin-panel relative overflow-hidden border-border/90 bg-card"
         >
@@ -307,7 +320,7 @@ function formatExpiry(iso: string | null): string {
                 <div class="space-y-1">
                     <div class="flex flex-wrap items-center gap-2">
                         <span
-                            class="inline-flex items-center gap-1.5 rounded-full bg-[#b80000]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#b80000] dark:bg-red-500/20 dark:text-red-300"
+                            class="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary"
                         >
                             <CheckCircle2 class="size-3" />
                             <span>{{
@@ -323,19 +336,17 @@ function formatExpiry(iso: string | null): string {
                         >
                             <Languages class="size-3" />
                             <span
-                                >{{ stats.articles.bilingual_parity }}% BN/EN
-                                parity</span
+                                >{{ stats.articles.bilingual_parity }}% fully
+                                translated</span
                             >
                         </span>
                     </div>
-                    <h1
-                        class="text-xl font-semibold tracking-tight md:text-2xl"
-                    >
+                    <h1 class="page-header__title">
                         Welcome back, {{ page.props.auth.user.name }}
                     </h1>
                     <p class="text-sm text-muted-foreground">
-                        Monitor editorial velocity, manage breaking alerts, and
-                        curate the public storefront from one command center.
+                        Your newsroom at a glance: what's live, what's waiting
+                        for review, and what readers are reading.
                     </p>
                 </div>
 
@@ -343,7 +354,7 @@ function formatExpiry(iso: string | null): string {
                     <Link
                         v-if="hasPermission('article_create')"
                         :href="createArticle()"
-                        class="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#b80000] px-3.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-[#990000]"
+                        class="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-primary/90"
                     >
                         <Plus class="size-4" />
                         <span>Write story</span>
@@ -353,7 +364,7 @@ function formatExpiry(iso: string | null): string {
                         :href="breakingNewsIndex()"
                         class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-semibold text-foreground transition hover:bg-muted"
                     >
-                        <Siren class="size-3.5 text-[#b80000]" />
+                        <Siren class="size-3.5 text-primary" />
                         <span>Breaking Desk</span>
                     </Link>
                     <Link
@@ -384,7 +395,7 @@ function formatExpiry(iso: string | null): string {
                 v-for="card in kpiCards"
                 :key="card.key"
                 :href="card.href"
-                class="admin-panel group block transition hover:border-[#b80000]/45"
+                class="admin-panel group block transition hover:border-primary/45"
             >
                 <div class="flex flex-col justify-between gap-3 p-4">
                     <div class="flex items-center justify-between gap-2">
@@ -483,7 +494,7 @@ function formatExpiry(iso: string | null): string {
                                     {{ day[chartMetric].toLocaleString() }}
                                 </span>
                                 <div
-                                    class="w-full max-w-9 rounded-t-md bg-[#b80000]/85 transition-all duration-300 dark:bg-red-500/85"
+                                    class="w-full max-w-9 rounded-t-md bg-primary/85 transition-all duration-300"
                                     :style="{
                                         height: `${barHeightPercent(day)}%`,
                                     }"
@@ -505,7 +516,7 @@ function formatExpiry(iso: string | null): string {
                 <section v-if="workflowQueue.length" class="admin-panel">
                     <header class="admin-panel__head admin-panel__head--split">
                         <div>
-                            <h2>Editorial desk queue</h2>
+                            <h2>Waiting for review or scheduled</h2>
                             <p>
                                 Stories awaiting review sign-off or scheduled
                                 release.
@@ -515,7 +526,7 @@ function formatExpiry(iso: string | null): string {
                             :href="
                                 articlesIndex({ query: { status: 'review' } })
                             "
-                            class="text-xs font-semibold text-[#b80000] hover:underline dark:text-red-400"
+                            class="text-xs font-semibold text-primary hover:underline"
                         >
                             Open review queue
                         </Link>
@@ -534,7 +545,7 @@ function formatExpiry(iso: string | null): string {
                                             ? editArticle(item.id).url
                                             : undefined
                                     "
-                                    class="block truncate text-sm font-medium hover:text-[#b80000]"
+                                    class="block truncate text-sm font-medium hover:text-primary"
                                 >
                                     {{ item.title ?? 'Untitled draft' }}
                                 </component>
@@ -549,7 +560,7 @@ function formatExpiry(iso: string | null): string {
                                     >
                                     <span
                                         v-if="item.publish_at"
-                                        class="text-blue-600 dark:text-blue-400"
+                                        class="text-info"
                                     >
                                         · Releases
                                         {{
@@ -583,7 +594,7 @@ function formatExpiry(iso: string | null): string {
                         </div>
                         <Link
                             :href="articlesIndex()"
-                            class="text-xs font-semibold text-[#b80000] hover:underline dark:text-red-400"
+                            class="text-xs font-semibold text-primary hover:underline"
                             >All articles</Link
                         >
                     </header>
@@ -601,7 +612,7 @@ function formatExpiry(iso: string | null): string {
                                             ? editArticle(item.id).url
                                             : undefined
                                     "
-                                    class="block truncate text-sm font-medium hover:text-[#b80000]"
+                                    class="block truncate text-sm font-medium hover:text-primary"
                                 >
                                     {{ item.title ?? 'Untitled' }}
                                 </component>
@@ -652,7 +663,7 @@ function formatExpiry(iso: string | null): string {
                         <Link
                             v-if="hasPermission('breaking_news_access')"
                             :href="breakingNewsIndex()"
-                            class="text-xs font-semibold text-[#b80000] hover:underline dark:text-red-400"
+                            class="text-xs font-semibold text-primary hover:underline"
                         >
                             Manage
                         </Link>
@@ -669,15 +680,15 @@ function formatExpiry(iso: string | null): string {
                                     class="mb-1 flex items-center justify-between gap-2 text-[11px]"
                                 >
                                     <span
-                                        class="inline-flex items-center gap-1.5 font-semibold text-[#b80000] uppercase dark:text-red-300"
+                                        class="inline-flex items-center gap-1.5 font-semibold text-primary uppercase"
                                     >
                                         <span
-                                            class="size-1.5 rounded-full bg-[#dc2626]"
+                                            class="size-1.5 rounded-full bg-live"
                                         />
                                         {{ alert.severity }}
                                         <span
                                             v-if="alert.is_standalone"
-                                            class="rounded bg-[#b80000]/10 px-1.5 py-0.5 text-[10px] normal-case"
+                                            class="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] normal-case"
                                             >Flash</span
                                         >
                                     </span>
@@ -702,7 +713,7 @@ function formatExpiry(iso: string | null): string {
                             <Link
                                 v-if="hasPermission('breaking_news_access')"
                                 :href="breakingNewsIndex()"
-                                class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#b80000] hover:underline dark:text-red-400"
+                                class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
                             >
                                 <Plus class="size-3.5" />
                                 <span>Publish flash alert</span>
@@ -741,7 +752,7 @@ function formatExpiry(iso: string | null): string {
                                                 ? editArticle(story.id).url
                                                 : undefined
                                         "
-                                        class="block truncate text-sm font-medium hover:text-[#b80000]"
+                                        class="block truncate text-sm font-medium hover:text-primary"
                                     >
                                         {{ story.title ?? 'Untitled' }}
                                     </component>

@@ -36,7 +36,7 @@ const initial: BannerFormValues = {
 <template>
     <Head title="New banner" />
 
-    <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
+    <div class="admin-page">
         <Heading
             title="New banner"
             description="Promote your own campaigns, events or sections."

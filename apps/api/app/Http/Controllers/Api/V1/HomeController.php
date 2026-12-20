@@ -22,7 +22,7 @@ class HomeController extends ApiController
                 'locale' => $locale,
                 'seo' => $this->seo->build($locale, [
                     'path' => PublicUrl::home($locale),
-                    'alternates' => array_combine(Locales::all(), array_map(PublicUrl::home(...), Locales::all())),
+                    'alternates' => array_combine(Locales::public(), array_map(PublicUrl::home(...), Locales::public())),
                 ]),
             ],
         ]);

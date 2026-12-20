@@ -9,7 +9,7 @@ import DataTable from 'primevue/datatable';
 import InputText from 'primevue/inputtext';
 import Select from 'primevue/select';
 import Tag from 'primevue/tag';
-import { useToast } from 'primevue/usetoast';
+import { useToast } from '@/composables/useToast';
 import { onMounted, ref, watch } from 'vue';
 
 const { t } = useI18n();

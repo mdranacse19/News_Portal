@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RemembersOldSlugs;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -14,5 +15,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 class GalleryTranslation extends Model
 {
+    use RemembersOldSlugs;
+
     protected $fillable = ['locale', 'title', 'slug', 'description'];
 }

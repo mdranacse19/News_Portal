@@ -13,7 +13,8 @@ defineProps<{
 
 <template>
     <div>
-        <NewsEmptyState v-if="!articles.length" :message="empty" />
+        <NewsPastEndNotice v-if="!articles.length && pagination.current_page > pagination.last_page && pagination.total > 0" :pagination="pagination" />
+        <NewsEmptyState v-else-if="!articles.length" :message="empty" />
         <div v-else class="grid gap-x-8 gap-y-6 md:grid-cols-2">
             <NewsArticleCard
                 v-for="(article, index) in articles"

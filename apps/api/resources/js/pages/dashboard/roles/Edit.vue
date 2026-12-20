@@ -35,7 +35,7 @@ const props = defineProps<{
 <template>
     <Head :title="readOnly ? 'View role' : 'Edit role'" />
 
-    <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
+    <div class="admin-page">
         <Heading
             :title="
                 readOnly ? `View role: ${role.name}` : `Edit role: ${role.name}`

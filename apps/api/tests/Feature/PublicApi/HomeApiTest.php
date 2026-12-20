@@ -74,7 +74,24 @@ test('the homepage includes live banners grouped by placement', function () {
 test('locales are listed with the default first', function () {
     $this->getJson('/api/v1/locales')
         ->assertOk()
-        ->assertJsonPath('data.0', ['code' => 'bn', 'name' => 'বাংলা', 'language' => 'bn-BD', 'is_default' => true])
+        ->assertJsonPath('data.0.code', 'bn')
+        ->assertJsonPath('data.0.name', 'বাংলা')
+        ->assertJsonPath('data.0.language', 'bn-BD')
+        ->assertJsonPath('data.0.dir', 'ltr')
+        ->assertJsonPath('data.0.is_default', true)
         ->assertJsonPath('data.1.code', 'en')
         ->assertJsonPath('meta.default', 'bn');
+});
+
+test('a section titled only in Bangla shows its built-in label on English pages', function () {
+    Article::factory()->published()->create();
+    HomepageSection::query()->create(['type' => HomepageSectionType::LATEST, 'title' => ['bn' => 'সর্বশেষ'], 'sort_order' => 1]);
+
+    $this->getJson('/api/v1/home?locale=en')
+        ->assertOk()
+        ->assertJsonPath('data.sections.0.title', 'Latest');
+
+    $this->getJson('/api/v1/home?locale=bn')
+        ->assertOk()
+        ->assertJsonPath('data.sections.0.title', 'সর্বশেষ');
 });

@@ -4,7 +4,7 @@
  * sets cookies, so it waits for consent and loads only near the viewport.
  */
 const site = useSite();
-const { allowed } = useConsent();
+const { allowed, reopen } = useConsent();
 const { t } = useI18n();
 
 const page = computed(() => (site.value?.social.facebook_page_embed ? site.value.social.facebook : null));
@@ -55,5 +55,8 @@ const src = computed(() => {
                 <span class="text-muted">{{ t('social.consentNeeded') }}</span>
             </span>
         </a>
+        <button v-if="!allowed" type="button" class="mt-2 text-sm font-semibold text-brand hover:underline" @click="reopen">
+            {{ t('footer.cookieSettings') }}
+        </button>
     </section>
 </template>

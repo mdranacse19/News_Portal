@@ -1,6 +1,7 @@
 <script setup lang="ts">
 const localePath = useLocalePath();
 const { locale, t } = useI18n();
+const { localized } = useCurrentLanguage();
 const { menu } = useCategories();
 const format = useFormat();
 const now = useNow();
@@ -9,15 +10,18 @@ const site = useSite();
 const theme = computed(() => site.value?.appearance?.theme);
 const navConfig = computed(() => site.value?.appearance?.navigation);
 
-const siteName = computed(() => theme.value?.site_name?.[locale.value] || t('site.name'));
+const siteName = useSiteName();
 const footerAbout = computed(
     () => navConfig.value?.footer_about?.[locale.value] || theme.value?.tagline?.[locale.value] || t('site.tagline'),
 );
 const footerLogo = computed(() => theme.value?.logo_dark_url || theme.value?.logo_light_url || null);
 const copyrightText = computed(() => navConfig.value?.footer_copyright?.[locale.value] || null);
 
+const sitePages = computed(() => site.value?.pages?.[locale.value] ?? []);
+const { required: consentRequired, reopen: reopenConsent } = useConsent();
+
 const customFooterLinks = computed(() =>
-    (navConfig.value?.footer_links ?? []).filter((link) => link.url && (link.label[locale.value] || link.label.bn || link.label.en)),
+    (navConfig.value?.footer_links ?? []).filter((link) => link.url && localized(link.label)),
 );
 
 const hasSocial = computed(() => {
@@ -29,7 +33,7 @@ const hasSocial = computed(() => {
 const year = computed(() => format.number(new Date(now.value).getFullYear(), { useGrouping: false }));
 
 function linkLabel(label: Record<string, string | null>): string {
-    return label[locale.value] || label.bn || label.en || '';
+    return localized(label);
 }
 
 function isExternalUrl(url: string): boolean {
@@ -108,6 +112,11 @@ function isExternalUrl(url: string): boolean {
                                 {{ $t('nav.contact') }}
                             </NuxtLink>
                         </li>
+                        <li v-for="item in sitePages" :key="item.url">
+                            <NuxtLink :to="item.url" class="hover:text-white hover:underline">
+                                {{ item.title }}
+                            </NuxtLink>
+                        </li>
                         <li v-for="(item, idx) in customFooterLinks" :key="idx">
                             <a
                                 v-if="isExternalUrl(item.url)"
@@ -127,10 +136,21 @@ function isExternalUrl(url: string): boolean {
             </div>
         </div>
         <div class="border-t border-white/10">
-            <p class="container-news py-5 text-xs">
-                <template v-if="copyrightText">{{ copyrightText }}</template>
-                <template v-else>© {{ year }} {{ siteName }} · {{ $t('footer.rights') }}</template>
-            </p>
+            <div class="container-news flex flex-wrap items-center justify-between gap-3 py-5 text-xs">
+                <p>
+                    <template v-if="copyrightText">{{ copyrightText }}</template>
+                    <template v-else>© {{ year }} {{ siteName }} · {{ $t('footer.rights') }}</template>
+                </p>
+                <button
+                    v-if="consentRequired"
+                    type="button"
+                    class="underline-offset-2 hover:text-white hover:underline"
+                    data-test="cookie-settings"
+                    @click="reopenConsent"
+                >
+                    {{ $t('footer.cookieSettings') }}
+                </button>
+            </div>
         </div>
     </footer>
 </template>

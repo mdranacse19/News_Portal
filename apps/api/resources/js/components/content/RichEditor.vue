@@ -343,7 +343,7 @@ const buttons: (ToolbarButton | 'divider')[] = [
 <template>
     <div
         class="rich-editor overflow-hidden rounded-md border bg-card"
-        :class="invalid ? 'border-red-500' : 'border-border'"
+        :class="invalid ? 'border-destructive' : 'border-border'"
     >
         <div
             class="flex flex-wrap items-center gap-0.5 border-b border-border bg-muted/50 px-1.5 py-1"
@@ -361,7 +361,7 @@ const buttons: (ToolbarButton | 'divider')[] = [
                     type="button"
                     class="inline-flex size-8 items-center justify-center rounded text-muted-foreground hover:bg-background hover:text-foreground"
                     :class="{
-                        'bg-background text-[#b80000] shadow-xs':
+                        'bg-background text-primary shadow-xs':
                             button.active?.(),
                     }"
                     :aria-label="button.label"

@@ -14,7 +14,12 @@ use Illuminate\Validation\Rule;
  */
 class AppearanceSettings
 {
-    public const GROUPS = ['theme', 'navigation', 'homepage', 'breaking'];
+    public const GROUPS = ['theme', 'navigation', 'homepage', 'breaking', 'loader'];
+
+    /** skeleton: placeholders only; spinner: spinners only; both: skeletons for pages and lists, spinners for actions. */
+    public const LOADER_MODES = ['both', 'skeleton', 'spinner'];
+
+    public const SPINNER_STYLES = ['ring', 'dots', 'pulse'];
 
     public const MASTHEAD_LAYOUTS = ['standard', 'centered'];
 
@@ -78,6 +83,13 @@ class AppearanceSettings
                 'interval_ms' => 6000,
                 'dismissible' => true,
             ],
+            'loader' => [
+                'public_mode' => 'both',
+                'public_top_bar' => true,
+                'admin_mode' => 'both',
+                'admin_top_bar' => true,
+                'spinner_style' => 'ring',
+            ],
         ];
     }
 
@@ -136,8 +148,26 @@ class AppearanceSettings
                 'interval_ms' => ['required', 'integer', 'min:3000', 'max:20000'],
                 'dismissible' => ['boolean'],
             ],
+            'loader' => [
+                'public_mode' => ['required', Rule::in(self::LOADER_MODES)],
+                'public_top_bar' => ['boolean'],
+                'admin_mode' => ['required', Rule::in(self::LOADER_MODES)],
+                'admin_top_bar' => ['boolean'],
+                'spinner_style' => ['required', Rule::in(self::SPINNER_STYLES)],
+            ],
             default => [],
         };
+    }
+
+    /**
+     * The site name typed in Appearance Studio for a language, if any. It is
+     * the one place editors set the name; SEO and page titles read it too.
+     */
+    public static function siteName(string $locale): ?string
+    {
+        $name = self::group('theme')['site_name'][$locale] ?? null;
+
+        return is_string($name) && trim($name) !== '' ? trim($name) : null;
     }
 
     /**
@@ -229,7 +259,43 @@ class AppearanceSettings
             'navigation' => $navigation,
             'homepage' => $homepage,
             'breaking' => $breaking,
+            'loader' => self::loader(),
         ];
+    }
+
+    /**
+     * How loading is shown, with unknown stored values replaced by the defaults.
+     *
+     * @return array{public_mode: string, public_top_bar: bool, admin_mode: string, admin_top_bar: bool, spinner_style: string}
+     */
+    public static function loader(): array
+    {
+        $loader = self::group('loader');
+        $defaults = self::defaults()['loader'];
+
+        $pick = fn (string $key, array $allowed): string => in_array($loader[$key] ?? null, $allowed, true)
+            ? (string) $loader[$key]
+            : (string) $defaults[$key];
+
+        return [
+            'public_mode' => $pick('public_mode', self::LOADER_MODES),
+            'public_top_bar' => (bool) ($loader['public_top_bar'] ?? true),
+            'admin_mode' => $pick('admin_mode', self::LOADER_MODES),
+            'admin_top_bar' => (bool) ($loader['admin_top_bar'] ?? true),
+            'spinner_style' => $pick('spinner_style', self::SPINNER_STYLES),
+        ];
+    }
+
+    /**
+     * What the admin interface needs (shared with every dashboard page).
+     *
+     * @return array{mode: string, topBar: bool, spinner: string}
+     */
+    public static function adminLoader(): array
+    {
+        $loader = self::loader();
+
+        return ['mode' => $loader['admin_mode'], 'topBar' => $loader['admin_top_bar'], 'spinner' => $loader['spinner_style']];
     }
 
     /**
@@ -243,6 +309,7 @@ class AppearanceSettings
         $navigation = self::group('navigation');
         $homepage = self::group('homepage');
         $breaking = self::group('breaking');
+        $loader = self::loader();
 
         $mediaIds = array_values(array_filter([
             $theme['logo_light_id'] ?? null,
@@ -292,6 +359,11 @@ class AppearanceSettings
                 'placement' => (string) $breaking['placement'],
                 'interval_ms' => (int) $breaking['interval_ms'],
                 'dismissible' => (bool) $breaking['dismissible'],
+            ],
+            'loader' => [
+                'mode' => $loader['public_mode'],
+                'top_bar' => $loader['public_top_bar'],
+                'spinner' => $loader['spinner_style'],
             ],
         ];
     }

@@ -1,5 +1,11 @@
 export type Option<T = number> = { value: T; label: string };
 
+/** Public-site labels per language code, for admin previews. */
+export type PreviewText = Record<
+    string,
+    { site_name: string; tagline: string; home: string; breaking: string }
+>;
+
 export type StatusOption = {
     value: ArticleStatus;
     label: string;
@@ -27,6 +33,8 @@ export type MediaItem = {
     caption: Record<string, string | null>;
     credit: string | null;
     created_at: string | null;
+    /** Media library only: may the viewer edit alt text, caption and credit. */
+    can_update?: boolean;
 };
 
 /** `translations[locale][field]` as sent to and from the server. */
@@ -50,6 +58,17 @@ export type AiSettings = {
     enabled: boolean;
     canDraft: boolean;
     tools: AiTool[];
+};
+
+export type LoaderMode = 'both' | 'skeleton' | 'spinner';
+
+export type SpinnerStyle = 'ring' | 'dots' | 'pulse';
+
+/** How the admin shows loading (Appearance Studio → Loading). */
+export type LoaderSettings = {
+    mode: LoaderMode;
+    topBar: boolean;
+    spinner: SpinnerStyle;
 };
 
 export type AiRewriteAction =

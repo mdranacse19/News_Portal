@@ -26,7 +26,7 @@ abstract class ApiController extends Controller
 
     protected function locale(Request $request): string
     {
-        return Locales::resolve($request->string('locale')->value());
+        return Locales::resolvePublic($request->string('locale')->value());
     }
 
     /**

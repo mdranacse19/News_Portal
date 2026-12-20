@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { useFormGuard } from '@/composables/useUnsavedChanges';
 import { Link, useForm } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import Message from 'primevue/message';
@@ -43,7 +45,14 @@ const form = useForm({
     phone: props.initial.phone ?? '',
     password: '',
     password_confirmation: '',
+    // Creating only: email a set-password link instead of typing a password.
+    send_invite: props.passwordRequired,
+    create_author: false,
 });
+
+const askPassword = computed(
+    () => !props.passwordRequired || !form.send_invite,
+);
 
 function submit(): void {
     form.submit(props.action.method, props.action.url, {
@@ -51,6 +60,8 @@ function submit(): void {
         onSuccess: () => form.reset('password', 'password_confirmation'),
     });
 }
+
+useFormGuard(form);
 </script>
 
 <template>
@@ -139,7 +150,41 @@ function submit(): void {
                 >
             </div>
 
-            <div class="space-y-1.5">
+            <div
+                v-if="passwordRequired"
+                class="space-y-3 rounded-lg border border-border p-3 md:col-span-2"
+            >
+                <label class="flex items-start gap-3 text-sm">
+                    <ToggleSwitch v-model="form.send_invite" class="shrink-0" />
+                    <span>
+                        <span class="font-medium"
+                            >Email an invitation to choose a password</span
+                        >
+                        <span class="block text-xs text-muted-foreground">
+                            Recommended. You don't need to make up or share a
+                            password; the link works for 60 minutes and can be
+                            resent from the user's page.
+                        </span>
+                    </span>
+                </label>
+                <label class="flex items-start gap-3 text-sm">
+                    <ToggleSwitch
+                        v-model="form.create_author"
+                        class="shrink-0"
+                    />
+                    <span>
+                        <span class="font-medium"
+                            >Create an author profile (byline)</span
+                        >
+                        <span class="block text-xs text-muted-foreground">
+                            For reporters and writers: their stories can show
+                            their name, photo and bio on the public site.
+                        </span>
+                    </span>
+                </label>
+            </div>
+
+            <div v-if="askPassword" class="space-y-1.5">
                 <label for="password" class="text-sm font-medium">
                     Password
                     <span
@@ -165,7 +210,7 @@ function submit(): void {
                 >
             </div>
 
-            <div class="space-y-1.5">
+            <div v-if="askPassword" class="space-y-1.5">
                 <label for="password_confirmation" class="text-sm font-medium"
                     >Confirm password</label
                 >

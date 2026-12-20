@@ -71,12 +71,22 @@ test('oversized image dimensions are refused before decoding', function () {
         ->assertSessionHasErrors(['file' => 'The image dimensions are too large.']);
 });
 
-test('stored files always keep an allowlisted extension', function () {
+test('stored files always keep an allowlisted extension and convert images to webp', function () {
     $this->actingAs($this->editor)
         ->post(route('media.store'), ['file' => UploadedFile::fake()->image('Photo.JPG', 40, 30)])
         ->assertSessionHasNoErrors();
 
-    expect(MediaFile::query()->sole()->path)->toEndWith('.jpg');
+    $image = MediaFile::query()->sole();
+    expect($image->path)->toEndWith('.webp')
+        ->and($image->mime_type)->toBe('image/webp');
+
+    $pdf = "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF";
+
+    $this->actingAs($this->editor)
+        ->post(route('media.store'), ['file' => uploadWithContents('Report.PDF', $pdf)])
+        ->assertSessionHasNoErrors();
+
+    expect(MediaFile::query()->where('extension', 'pdf')->exists())->toBeTrue();
 });
 
 test('private media is served through expiring urls', function () {

@@ -5,6 +5,9 @@
  * alternates; other pages map by path and missing translations fall back to
  * that language's homepage.
  *
+ * When the page publishes alternates and one language is missing, that
+ * language is shown greyed out instead of quietly leading to its homepage.
+ *
  * The server renders siblings of the page without waiting for the page's data,
  * so it cannot know the translated slug. Server and first client render therefore
  * use the language homepage for those pages, and the exact link is applied once
@@ -12,9 +15,9 @@
  */
 withDefaults(defineProps<{ tone?: 'light' | 'dark' }>(), { tone: 'light' });
 
-const SLUG_PAGES = ['article-slug', 'category-slug', 'tag-slug', 'author-slug', 'gallery-slug'];
+const SLUG_PAGES = ['article-slug', 'category-slug', 'tag-slug', 'author-slug', 'gallery-slug', 'page-slug'];
 
-const { locale, locales } = useI18n();
+const { locale, locales, t } = useI18n();
 const route = useRoute();
 const routeBaseName = useRouteBaseName();
 const switchLocalePath = useSwitchLocalePath();
@@ -39,16 +42,31 @@ const available = computed(() =>
                   ? localePath('/', item.code)
                   : switchLocalePath(item.code) || localePath('/', item.code);
 
-            return { ...item, to };
+            const missing = !!pageAlternates && !pageAlternates[item.code];
+
+            return { ...item, to, missing };
         }),
 );
 </script>
 
 <template>
     <nav :aria-label="$t('nav.language')" class="flex items-center gap-1">
+        <template v-for="item in available" :key="item.code">
+        <span
+            v-if="item.missing"
+            role="link"
+            aria-disabled="true"
+            :title="t('nav.notTranslated', { language: item.name })"
+            :lang="item.code"
+            class="cursor-not-allowed rounded-sm border px-2.5 py-1 text-sm font-medium opacity-50"
+            :class="tone === 'light' ? 'border-rule text-ink' : 'border-white/40 text-white'"
+            data-test="locale-switch-missing"
+        >
+            {{ item.name }}
+            <span class="sr-only">— {{ t('nav.notTranslated', { language: item.name }) }}</span>
+        </span>
         <NuxtLink
-            v-for="item in available"
-            :key="item.code"
+            v-else
             :to="item.to"
             :hreflang="item.language"
             :lang="item.code"
@@ -62,5 +80,6 @@ const available = computed(() =>
         >
             {{ item.name }}
         </NuxtLink>
+        </template>
     </nav>
 </template>

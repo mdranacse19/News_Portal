@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useFormGuard } from '@/composables/useUnsavedChanges';
 import { Link, useForm } from '@inertiajs/vue3';
 import Button from 'primevue/button';
 import InputNumber from 'primevue/inputnumber';
@@ -11,6 +12,7 @@ import LocaleTabs from '@/components/content/LocaleTabs.vue';
 import { index as categoriesIndex } from '@/routes/categories';
 import type { Option, Translations } from '@/types/content';
 import { clone } from '@/lib/utils';
+import SlugChangeNote from '@/components/content/SlugChangeNote.vue';
 
 export type CategoryFields =
     | 'name'
@@ -46,6 +48,8 @@ function submit(): void {
 function error(key: string): string | undefined {
     return (form.errors as Record<string, string | undefined>)[key];
 }
+
+useFormGuard(form);
 </script>
 
 <template>
@@ -86,7 +90,8 @@ function error(key: string): string | undefined {
                                 />
                             </FormField>
                             <FormField
-                                label="Slug"
+                                label="Web address (slug)"
+                                help="The last part of the page address, e.g. heavy-rain-in-dhaka. Leave empty to make it from the title. If you change it later, old links forward to the new address."
                                 :input-id="`slug-${locale}`"
                                 :error="error(`translations.${locale}.slug`)"
                                 hint="Used in the URL, e.g. /bn/category/রাজনীতি"
@@ -96,6 +101,12 @@ function error(key: string): string | undefined {
                                     v-model="form.translations[locale].slug"
                                     class="w-full"
                                     :lang="locale"
+                                />
+                                <SlugChangeNote
+                                    :original="
+                                        props.initial.translations[locale]?.slug
+                                    "
+                                    :current="form.translations[locale].slug"
                                 />
                             </FormField>
                             <FormField
@@ -118,6 +129,7 @@ function error(key: string): string | undefined {
                             </FormField>
                             <FormField
                                 label="SEO title"
+                                help="The title Google shows for this category page. Leave empty to use the category name."
                                 :input-id="`seo-title-${locale}`"
                                 :error="
                                     error(`translations.${locale}.seo_title`)
@@ -136,6 +148,7 @@ function error(key: string): string | undefined {
                             </FormField>
                             <FormField
                                 label="SEO description"
+                                help="The short summary under the link in Google. Leave empty to use the category description."
                                 :input-id="`seo-description-${locale}`"
                                 :error="
                                     error(

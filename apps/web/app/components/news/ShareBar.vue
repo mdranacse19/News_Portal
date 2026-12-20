@@ -73,7 +73,7 @@ const button = computed(() => (props.compact ? 'h-10 w-10' : 'h-9 w-9'));
 
 <template>
     <div class="flex items-center gap-2" data-test="share-bar">
-        <span v-if="!compact" class="mr-1 text-sm font-semibold text-muted">{{ $t('share.title') }}</span>
+        <span v-if="!compact" class="me-1 text-sm font-semibold text-muted">{{ $t('share.title') }}</span>
         <button
             v-if="canShare"
             type="button"

@@ -31,7 +31,7 @@ const hasNext = computed(() => props.pagination.current_page < props.pagination.
             rel="prev"
             class="flex items-center gap-1 font-semibold text-brand hover:underline"
         >
-            <AppIcon name="chevronLeft" :size="18" />
+            <AppIcon name="chevronLeft" class="rtl:-scale-x-100" :size="18" />
             {{ $t('pagination.previous') }}
         </NuxtLink>
         <span v-else />
@@ -50,7 +50,7 @@ const hasNext = computed(() => props.pagination.current_page < props.pagination.
             class="flex items-center gap-1 font-semibold text-brand hover:underline"
         >
             {{ $t('pagination.next') }}
-            <AppIcon name="chevronRight" :size="18" />
+            <AppIcon name="chevronRight" class="rtl:-scale-x-100" :size="18" />
         </NuxtLink>
         <span v-else />
     </nav>

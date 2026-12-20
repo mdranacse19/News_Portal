@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useFormGuard } from '@/composables/useUnsavedChanges';
 import { Link, useForm } from '@inertiajs/vue3';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
@@ -6,7 +7,7 @@ import Message from 'primevue/message';
 import Textarea from 'primevue/textarea';
 import Tree from 'primevue/tree';
 import type { TreeNode } from 'primevue/treenode';
-import { useToast } from 'primevue/usetoast';
+import { useToast } from '@/composables/useToast';
 import { ref } from 'vue';
 import { index as rolesIndex } from '@/routes/roles';
 
@@ -110,6 +111,8 @@ function onUnselect(node: PermissionNode): void {
         };
     }
 }
+
+useFormGuard(form);
 </script>
 
 <template>
@@ -166,8 +169,9 @@ function onUnselect(node: PermissionNode): void {
                     <div>
                         <h2>Permissions</h2>
                         <p>
-                            Selecting any ability also selects the module's
-                            Access ability.
+                            Tick what people with this role may do. Ticking
+                            anything in a section also ticks its Access box,
+                            because they need to open the section first.
                         </p>
                     </div>
                 </div>

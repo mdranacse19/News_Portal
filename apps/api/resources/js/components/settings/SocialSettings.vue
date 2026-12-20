@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useFormGuard } from '@/composables/useUnsavedChanges';
 import { useForm } from '@inertiajs/vue3';
 import InputText from 'primevue/inputtext';
 import ToggleSwitch from 'primevue/toggleswitch';
@@ -27,6 +28,8 @@ const urlPlaceholder = 'https://';
 function submit(): void {
     form.put(update('social').url, { preserveScroll: true });
 }
+
+useFormGuard(form);
 </script>
 
 <template>

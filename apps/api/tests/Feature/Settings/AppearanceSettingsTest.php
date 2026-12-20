@@ -2,7 +2,9 @@
 
 use App\Models\Article;
 use App\Models\MediaFile;
+use App\Models\Setting;
 use App\Services\RoleService;
+use App\Support\AppearanceSettings;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('appearance studio requires appearance permissions', function () {
@@ -89,4 +91,55 @@ test('theme, navigation, and homepage appearance settings reach the public APIs'
         ->assertJsonPath('data.featured.1.id', $newer->id)
         ->assertJsonPath('data.layout.hero_layout', 'magazine')
         ->assertJsonPath('data.layout.show_popular', false);
+});
+
+test('loading style defaults to skeletons for pages and spinners for actions', function () {
+    $this->getJson('/api/v1/site')
+        ->assertOk()
+        ->assertJsonPath('data.appearance.loader', ['mode' => 'both', 'top_bar' => true, 'spinner' => 'ring']);
+
+    $this->actingAs(makeUser(RoleService::EDITOR))
+        ->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('loader', ['mode' => 'both', 'topBar' => true, 'spinner' => 'ring']));
+});
+
+test('the loading style is chosen separately for the website and the admin', function () {
+    $admin = makeUser(RoleService::ADMIN);
+
+    $this->actingAs($admin)
+        ->put(route('appearance.update', 'loader'), [
+            'public_mode' => 'sparkles',
+            'public_top_bar' => true,
+            'admin_mode' => 'spinner',
+            'admin_top_bar' => false,
+            'spinner_style' => 'ring',
+        ])
+        ->assertSessionHasErrors('public_mode');
+
+    $this->actingAs($admin)
+        ->put(route('appearance.update', 'loader'), [
+            'public_mode' => 'skeleton',
+            'public_top_bar' => false,
+            'admin_mode' => 'spinner',
+            'admin_top_bar' => true,
+            'spinner_style' => 'dots',
+        ])
+        ->assertSessionHasNoErrors();
+
+    $this->getJson('/api/v1/site')
+        ->assertJsonPath('data.appearance.loader', ['mode' => 'skeleton', 'top_bar' => false, 'spinner' => 'dots']);
+
+    $this->actingAs($admin)
+        ->get(route('appearance.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('values.loader.public_mode', 'skeleton')
+            ->where('values.loader.admin_mode', 'spinner')
+            ->where('loader', ['mode' => 'spinner', 'topBar' => true, 'spinner' => 'dots']));
+});
+
+test('an unknown stored loading style falls back to the default', function () {
+    Setting::put('appearance_loader', 'public_mode', 'bogus');
+    Setting::put('appearance_loader', 'spinner_style', 'bogus');
+
+    expect(AppearanceSettings::loader())->toMatchArray(['public_mode' => 'both', 'spinner_style' => 'ring']);
 });

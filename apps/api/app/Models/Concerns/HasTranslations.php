@@ -2,10 +2,12 @@
 
 namespace App\Models\Concerns;
 
+use App\Models\SlugRedirect;
 use App\Support\Locales;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 /**
  * Per-locale rows in a `*_translations` table (one row per locale).
@@ -20,7 +22,8 @@ trait HasTranslations
     abstract public function translations(): HasMany;
 
     /**
-     * The translation for a locale, falling back to the default locale, then any locale.
+     * The translation for a locale, falling back along the language's fallback
+     * chain (its fallback language, then the default), then any locale.
      *
      * @return TTranslation|null
      */
@@ -35,7 +38,15 @@ trait HasTranslations
             return $match;
         }
 
-        return $translations->firstWhere('locale', Locales::default()) ?? $translations->first();
+        foreach (Locales::fallbacks($locale) as $fallbackLocale) {
+            $fallbackMatch = $translations->firstWhere('locale', $fallbackLocale);
+
+            if ($fallbackMatch !== null) {
+                return $fallbackMatch;
+            }
+        }
+
+        return $translations->first();
     }
 
     public function translated(string $attribute, ?string $locale = null): mixed
@@ -102,6 +113,22 @@ trait HasTranslations
     public function scopeWhereTranslatedSlug(Builder $query, string $slug, string $locale): void
     {
         $query->whereHas('translations', fn (Builder $inner) => $inner->where('locale', $locale)->where('slug', $slug));
+    }
+
+    /**
+     * Public lookup: the current slug, or one it had before (see RemembersOldSlugs).
+     *
+     * @param  Builder<static>  $query
+     */
+    public function scopeWhereCurrentOrOldSlug(Builder $query, string $slug, string $locale): void
+    {
+        $query->where(fn (Builder $inner) => $inner
+            ->whereHas('translations', fn (Builder $translation) => $translation->where('locale', $locale)->where('slug', $slug))
+            ->orWhereIn($this->getQualifiedKeyName(), SlugRedirect::query()
+                ->select('owner_id')
+                ->where('type', Str::snake(class_basename(static::class)))
+                ->where('locale', $locale)
+                ->where('old_slug', $slug)));
     }
 
     /**

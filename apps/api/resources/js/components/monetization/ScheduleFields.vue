@@ -5,6 +5,7 @@ import Select from 'primevue/select';
 import ToggleSwitch from 'primevue/toggleswitch';
 import { computed } from 'vue';
 import FormField from '@/components/content/FormField.vue';
+import { newsroomTimeZoneLabel } from '@/lib/datetime';
 
 /**
  * Shared "when and for whom" fields of banners and ads: active switch,
@@ -36,7 +37,7 @@ const locales = computed(() =>
             label="Language"
             input-id="locale"
             :error="errors.locale"
-            hint="Leave empty to show on both editions."
+            hint="Leave empty to show in every language."
         >
             <Select
                 v-model="locale"
@@ -53,6 +54,7 @@ const locales = computed(() =>
             label="Starts"
             input-id="starts_at"
             :error="errors.starts_at"
+            :hint="`${newsroomTimeZoneLabel()}. Leave both empty to always show.`"
         >
             <DatePicker
                 v-model="startsAt"

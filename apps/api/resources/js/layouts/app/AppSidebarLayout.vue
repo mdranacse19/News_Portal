@@ -4,7 +4,7 @@ import AppShell from '@/components/AppShell.vue';
 import AppSidebar from '@/components/AppSidebar.vue';
 import AppSidebarHeader from '@/components/AppSidebarHeader.vue';
 import ConfirmDialog from 'primevue/confirmdialog';
-import Toast from 'primevue/toast';
+import NavigationLoader from '@/components/loader/NavigationLoader.vue';
 import ImpersonationBanner from '@/components/developer/ImpersonationBanner.vue';
 import { Toaster } from '@/components/ui/sonner';
 import type { BreadcrumbItem } from '@/types';
@@ -24,10 +24,12 @@ withDefaults(defineProps<Props>(), {
         <AppContent variant="sidebar" class="min-w-0 overflow-x-clip">
             <ImpersonationBanner />
             <AppSidebarHeader :breadcrumbs="breadcrumbs" />
-            <slot />
+            <div class="relative flex min-w-0 flex-1 flex-col">
+                <slot />
+                <NavigationLoader />
+            </div>
         </AppContent>
-        <Toaster />
-        <Toast position="top-right" />
+        <Toaster position="top-right" close-button />
         <ConfirmDialog />
     </AppShell>
 </template>

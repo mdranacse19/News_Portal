@@ -49,6 +49,11 @@ class PublicUrl
         return self::prefix($locale)."/gallery/{$slug}";
     }
 
+    public static function page(string $locale, string $slug): string
+    {
+        return self::prefix($locale)."/page/{$slug}";
+    }
+
     public static function search(string $locale): string
     {
         return self::prefix($locale).'/search';
@@ -64,6 +69,6 @@ class PublicUrl
     /** `''` for the default locale, otherwise `/{locale}`. */
     private static function prefix(string $locale): string
     {
-        return $locale === config('news.default_locale') ? '' : '/'.$locale;
+        return $locale === Locales::default() ? '' : '/'.$locale;
     }
 }

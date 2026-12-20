@@ -2,7 +2,7 @@ import type { MediaItem, Option } from '@/types/content';
 
 export type ScheduleStatus = 'off' | 'ended' | 'scheduled' | 'live';
 
-export type PlacementOption = Option<string>;
+export type PlacementOption = Option<string> & { size?: string };
 
 export type BannerFormValues = {
     title: string;

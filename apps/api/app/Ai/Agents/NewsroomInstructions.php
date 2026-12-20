@@ -3,6 +3,7 @@
 namespace App\Ai\Agents;
 
 use App\Services\Ai\AiSettings;
+use App\Support\Locales;
 
 /**
  * Shared newsroom rules and provider selection for the writing assistant agents.
@@ -27,11 +28,17 @@ trait NewsroomInstructions
 
     protected function languageName(string $locale): string
     {
-        return match ($locale) {
-            'bn' => 'Bengali (Bangla, Bengali script)',
-            'en' => 'English',
-            default => $locale,
-        };
+        $english = Locales::englishName($locale);
+        $native = Locales::name($locale);
+        $script = Locales::definition($locale)['script'] ?? null;
+
+        $details = array_values(array_filter([
+            $native !== $english ? $native : null,
+            $script !== null ? "{$script} script" : null,
+            Locales::direction($locale) === 'rtl' ? 'written right to left' : null,
+        ]));
+
+        return $details === [] ? $english : $english.' ('.implode(', ', $details).')';
     }
 
     protected function newsroomRules(string $locale): string

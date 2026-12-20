@@ -4,6 +4,7 @@
  * newsroom requires consent).
  */
 const { pending, decide } = useConsent();
+const privacy = useSitePage('privacy');
 </script>
 
 <template>
@@ -24,6 +25,9 @@ const { pending, decide } = useConsent();
                 <p class="text-sm text-ink-soft md:max-w-3xl">
                     <strong class="text-ink">{{ $t('consent.title') }}.</strong>
                     {{ $t('consent.message') }}
+                    <NuxtLink v-if="privacy" :to="privacy.url" class="font-semibold text-ink underline">
+                        {{ $t('consent.privacy') }}
+                    </NuxtLink>
                 </p>
                 <div class="flex shrink-0 gap-2">
                     <button

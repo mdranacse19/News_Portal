@@ -20,11 +20,11 @@ class MediaFileFactory extends Factory
 
         return [
             'disk' => 'public',
-            'path' => "media/test/{$name}.jpg",
+            'path' => "media/test/{$name}.webp",
             'type' => MediaType::IMAGE,
-            'original_name' => "{$name}.jpg",
-            'mime_type' => 'image/jpeg',
-            'extension' => 'jpg',
+            'original_name' => "{$name}.webp",
+            'mime_type' => 'image/webp',
+            'extension' => 'webp',
             'size' => 120_000,
             'width' => 1600,
             'height' => 900,

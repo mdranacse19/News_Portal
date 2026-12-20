@@ -97,6 +97,12 @@ enum Permissions: string
     #[Abilities(['access', 'update'])]
     case APPEARANCE = 'appearance';
 
+    #[Module('Site Pages')]
+    #[Group('Storefront')]
+    #[Description('About, Privacy, Terms and other fixed pages linked from the footer.')]
+    #[Abilities(['access', 'create', 'update', 'delete'])]
+    case PAGE = 'page';
+
     /*
     |--------------------------------------------------------------------------
     | MONETIZATION
@@ -153,6 +159,12 @@ enum Permissions: string
     #[Description('Google Analytics / Tag Manager configuration.')]
     #[Abilities(['access', 'update'])]
     case ANALYTICS = 'analytics';
+
+    #[Module('Languages')]
+    #[Group('Settings')]
+    #[Description('Add content languages, set the default, and activate, archive or remove them. "Translate" edits interface text.')]
+    #[Abilities(['access', 'create', 'update', 'delete', 'translate'])]
+    case LANGUAGE = 'language';
 
     /*
     |--------------------------------------------------------------------------

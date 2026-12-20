@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { computed } from 'vue';
+import { useFormGuard } from '@/composables/useUnsavedChanges';
+import { fromPickerDate, toPickerDate } from '@/lib/datetime';
 import { Link, useForm } from '@inertiajs/vue3';
 import Button from 'primevue/button';
 import InputNumber from 'primevue/inputnumber';
@@ -22,19 +25,29 @@ const urlPlaceholder = 'https://';
 
 const form = useForm({
     ...props.initial,
-    starts_at: props.initial.starts_at
-        ? new Date(props.initial.starts_at)
-        : null,
-    ends_at: props.initial.ends_at ? new Date(props.initial.ends_at) : null,
+    starts_at: toPickerDate(props.initial.starts_at),
+    ends_at: toPickerDate(props.initial.ends_at),
 });
 
 function submit(): void {
     form.transform(({ media: _media, starts_at, ends_at, ...data }) => ({
         ...data,
-        starts_at: starts_at?.toISOString() ?? null,
-        ends_at: ends_at?.toISOString() ?? null,
+        starts_at: fromPickerDate(starts_at),
+        ends_at: fromPickerDate(ends_at),
     })).submit(props.action.method, props.action.url, { preserveScroll: true });
 }
+
+const placementHint = computed(() => {
+    const size = props.placements.find(
+        (placement) => placement.value === form.placement,
+    )?.size;
+
+    return size
+        ? `Best image size: ${size} pixels. A direct ad shows first, then a banner, then AdSense.`
+        : 'A direct ad shows first, then a banner, then AdSense.';
+});
+
+useFormGuard(form);
 </script>
 
 <template>
@@ -65,9 +78,10 @@ function submit(): void {
                     />
                 </FormField>
                 <FormField
-                    label="Placement"
+                    label="Where it shows"
                     input-id="placement"
                     :error="form.errors.placement"
+                    :hint="placementHint"
                 >
                     <Select
                         v-model="form.placement"
@@ -75,16 +89,16 @@ function submit(): void {
                         :options="placements"
                         option-label="label"
                         option-value="value"
-                        placeholder="Choose placement"
+                        placeholder="Choose a place on the site"
                         class="w-full"
                         :invalid="!!form.errors.placement"
                     />
                 </FormField>
                 <FormField
-                    label="Sort order"
+                    label="Show order (lower first)"
                     input-id="sort_order"
                     :error="form.errors.sort_order"
-                    hint="Lower numbers show first."
+                    hint="When several banners are live in the same place, the one with the lowest number shows."
                 >
                     <InputNumber
                         v-model="form.sort_order"

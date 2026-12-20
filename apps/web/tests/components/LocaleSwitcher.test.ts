@@ -27,12 +27,13 @@ describe('LocaleSwitcher', () => {
         expect(wrapper.get('[data-test="locale-switch"]').attributes('href')).toBe('/en/article/rain');
     });
 
-    it('falls back to the other edition homepage when there is no translation', async () => {
+    it('greys out a language the page is not translated into instead of leaving the page', async () => {
         useAlternates().value = { bn: '/article/বৃষ্টি' };
 
         const wrapper = await mountSuspended(LocaleSwitcher, { route: '/' });
         await nextTick();
 
-        expect(wrapper.get('[data-test="locale-switch"]').attributes('href')).toBe('/en');
+        expect(wrapper.find('[data-test="locale-switch"]').exists()).toBe(false);
+        expect(wrapper.get('[data-test="locale-switch-missing"]').attributes('aria-disabled')).toBe('true');
     });
 });

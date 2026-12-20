@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RemembersOldSlugs;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -19,6 +20,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class ArticleTranslation extends Model
 {
+    use RemembersOldSlugs;
+
     public const FIELDS = ['title', 'slug', 'kicker', 'summary', 'body', 'seo_title', 'seo_description'];
 
     protected $fillable = ['locale', ...self::FIELDS];

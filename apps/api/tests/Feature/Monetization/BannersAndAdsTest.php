@@ -146,6 +146,60 @@ test('admins manage ads and only the chosen type is stored', function () {
     expect(Advertisement::query()->count())->toBe(0);
 });
 
+test('a banner can be switched on and off from the list', function () {
+    $admin = makeUser(RoleService::ADMIN);
+
+    $this->actingAs($admin)->post(route('banners.store'), bannerPayload());
+    $banner = Banner::query()->sole();
+
+    $this->actingAs($admin)->post(route('banners.toggle', $banner))->assertRedirect();
+
+    expect($banner->refresh()->is_active)->toBeFalse();
+
+    $this->actingAs($admin)
+        ->get(route('banners.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('banners.data.0.is_active', false)
+            ->where('banners.data.0.status', 'off'));
+
+    $this->actingAs($admin)->post(route('banners.toggle', $banner));
+
+    expect($banner->refresh()->is_active)->toBeTrue();
+
+    $this->actingAs(makeUser(RoleService::EDITOR))
+        ->post(route('banners.toggle', $banner))
+        ->assertForbidden();
+});
+
+test('an ad can be switched on and off from the list', function () {
+    $admin = makeUser(RoleService::ADMIN);
+
+    $this->actingAs($admin)->post(route('advertisements.store'), adPayload());
+    $ad = Advertisement::query()->sole();
+
+    expect($ad->is_active)->toBeTrue();
+
+    $this->actingAs($admin)
+        ->post(route('advertisements.toggle', $ad))
+        ->assertRedirect();
+
+    expect($ad->refresh()->is_active)->toBeFalse();
+
+    $this->actingAs($admin)
+        ->get(route('advertisements.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('ads.data.0.is_active', false)
+            ->where('ads.data.0.status', 'off'));
+
+    $this->actingAs($admin)->post(route('advertisements.toggle', $ad));
+
+    expect($ad->refresh()->is_active)->toBeTrue();
+
+    $this->actingAs(makeUser(RoleService::EDITOR))
+        ->post(route('advertisements.toggle', $ad))
+        ->assertForbidden();
+});
+
 test('each ad type requires its own content', function (string $type, string $field) {
     $this->actingAs(makeUser(RoleService::ADMIN))
         ->post(route('advertisements.store'), adPayload([

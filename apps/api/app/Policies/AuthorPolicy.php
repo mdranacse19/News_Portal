@@ -26,4 +26,9 @@ class AuthorPolicy
     {
         return $actor->can('author_delete');
     }
+
+    public function restore(User $actor, Author $author): bool
+    {
+        return $actor->can('author_delete');
+    }
 }

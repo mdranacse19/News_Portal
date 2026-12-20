@@ -103,6 +103,14 @@ class GalleryRequest extends FormRequest
         return $this->translationAttributes('title', 'Title');
     }
 
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return $this->translationMessages('title', 'Title');
+    }
+
     public function gallery(): ?Gallery
     {
         $gallery = $this->route('gallery');

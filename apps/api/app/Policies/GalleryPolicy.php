@@ -34,4 +34,9 @@ class GalleryPolicy
     {
         return $actor->can("gallery_{$gallery->type}_delete");
     }
+
+    public function restore(User $actor, Gallery $gallery): bool
+    {
+        return $actor->can("gallery_{$gallery->type}_delete");
+    }
 }

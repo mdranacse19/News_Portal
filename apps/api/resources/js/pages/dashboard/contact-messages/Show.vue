@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDateTime } from '@/lib/datetime';
 import { Head, Link, router } from '@inertiajs/vue3';
 import Button from 'primevue/button';
 import Select from 'primevue/select';
@@ -68,7 +69,7 @@ function setStatus(status: ContactStatus): void {
 function remove(): void {
     confirm.require({
         header: 'Delete message',
-        message: `Delete the message from ${props.message.name}?`,
+        message: `Delete the message from ${props.message.name}? This can't be undone.`,
         icon: 'pi pi-exclamation-triangle',
         acceptProps: { label: 'Delete', severity: 'danger' },
         rejectProps: { label: 'Cancel', severity: 'secondary', text: true },
@@ -77,15 +78,15 @@ function remove(): void {
 }
 
 function when(iso: string | null): string {
-    return iso ? new Date(iso).toLocaleString() : '—';
+    return iso ? formatDateTime(iso) : '—';
 }
 </script>
 
 <template>
     <Head :title="message.subject ?? 'Message'" />
 
-    <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
-        <div class="flex flex-wrap items-start justify-between gap-4">
+    <div class="admin-page">
+        <div class="admin-page__header">
             <Heading
                 :title="message.subject ?? '(no subject)'"
                 :description="`From ${message.name} · ${when(message.created_at)}`"
@@ -109,18 +110,33 @@ function when(iso: string | null): string {
                 >
                     {{ message.message }}
                 </div>
-                <footer class="admin-panel__footer">
+                <footer class="admin-panel__footer flex-wrap">
+                    <p
+                        class="mr-auto text-xs text-muted-foreground"
+                        v-if="hasPermission('contact_message_update')"
+                    >
+                        Opens your email app. After you send the reply, mark the
+                        message as replied.
+                    </p>
                     <a :href="replyHref">
                         <Button
                             label="Reply by email"
                             icon="pi pi-reply"
                             size="small"
-                            @click="
-                                hasPermission('contact_message_update') &&
-                                setStatus('replied')
-                            "
+                            severity="secondary"
+                            outlined
                         />
                     </a>
+                    <Button
+                        v-if="
+                            hasPermission('contact_message_update') &&
+                            message.status !== 'replied'
+                        "
+                        label="Mark as replied"
+                        icon="pi pi-check"
+                        size="small"
+                        @click="setStatus('replied')"
+                    />
                 </footer>
             </section>
 

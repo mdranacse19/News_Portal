@@ -60,6 +60,14 @@ class CategoryRequest extends FormRequest
         return $this->translationAttributes('name', 'Name');
     }
 
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return $this->translationMessages('name', 'Name');
+    }
+
     public function category(): ?Category
     {
         $category = $this->route('category');

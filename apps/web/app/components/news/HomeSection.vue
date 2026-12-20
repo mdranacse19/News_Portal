@@ -42,8 +42,10 @@ function scrollDeck(direction: -1 | 1) {
         return;
     }
 
+    const readingDirection = getComputedStyle(scroller.value).direction === 'rtl' ? -1 : 1;
+
     scroller.value.scrollBy({
-        left: direction * Math.max(280, Math.round(scroller.value.clientWidth * 0.75)),
+        left: readingDirection * direction * Math.max(280, Math.round(scroller.value.clientWidth * 0.75)),
         behavior: 'smooth',
     });
 }
@@ -92,7 +94,7 @@ function scrollDeck(direction: -1 | 1) {
                 class="lg:col-span-2"
             />
             <div
-                class="grid content-start gap-5 sm:grid-cols-2 lg:grid-cols-1 lg:border-l lg:pl-6"
+                class="grid content-start gap-5 sm:grid-cols-2 lg:grid-cols-1 lg:border-s lg:ps-6"
                 :class="isDark ? 'lg:border-white/15' : 'lg:border-rule'"
             >
                 <NewsArticleCard
@@ -115,7 +117,7 @@ function scrollDeck(direction: -1 | 1) {
                     :aria-label="$t('home.previousAlert')"
                     @click="scrollDeck(-1)"
                 >
-                    <AppIcon name="chevronLeft" :size="16" />
+                    <AppIcon name="chevronLeft" class="rtl:-scale-x-100" :size="16" />
                 </button>
                 <button
                     type="button"
@@ -124,7 +126,7 @@ function scrollDeck(direction: -1 | 1) {
                     :aria-label="$t('home.nextAlert')"
                     @click="scrollDeck(1)"
                 >
-                    <AppIcon name="chevronRight" :size="16" />
+                    <AppIcon name="chevronRight" class="rtl:-scale-x-100" :size="16" />
                 </button>
             </div>
             <div

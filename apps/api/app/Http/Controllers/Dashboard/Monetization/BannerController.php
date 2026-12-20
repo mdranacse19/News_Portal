@@ -44,6 +44,7 @@ class BannerController extends Controller
                 'starts_at' => $banner->starts_at?->toIso8601String(),
                 'ends_at' => $banner->ends_at?->toIso8601String(),
                 'sort_order' => $banner->sort_order,
+                'is_active' => $banner->is_active,
                 'status' => AdSchedule::status($banner->is_active, $banner->starts_at, $banner->ends_at),
             ]);
 
@@ -102,6 +103,19 @@ class BannerController extends Controller
         $this->toast("Banner \"{$banner->title}\" was saved.");
 
         return to_route('banners.index');
+    }
+
+    public function toggle(Banner $banner): RedirectResponse
+    {
+        Gate::authorize('update', $banner);
+
+        $banner->update(['is_active' => ! $banner->is_active]);
+
+        $this->toast($banner->is_active
+            ? "Banner \"{$banner->title}\" is switched on."
+            : "Banner \"{$banner->title}\" is switched off.");
+
+        return back();
     }
 
     public function destroy(Banner $banner): RedirectResponse

@@ -4,10 +4,12 @@ namespace App\Services\PublicApi;
 
 use App\Http\Resources\V1\CategoryResource;
 use App\Models\Category;
+use App\Support\InterfaceCatalog;
 use App\Support\PublicUrl;
 
 class Breadcrumbs
 {
+    /** Built-in copy when the interface catalog has no "nav.home" text. */
     private const HOME = ['bn' => 'প্রচ্ছদ', 'en' => 'Home'];
 
     private const MAX_DEPTH = 10;
@@ -32,6 +34,8 @@ class Breadcrumbs
             $current = $current->parent;
         }
 
-        return [['name' => self::HOME[$locale] ?? 'Home', 'url' => PublicUrl::home($locale)], ...$chain];
+        $home = app(InterfaceCatalog::class)->text('nav.home', $locale, self::HOME[$locale] ?? 'Home');
+
+        return [['name' => $home, 'url' => PublicUrl::home($locale)], ...$chain];
     }
 }

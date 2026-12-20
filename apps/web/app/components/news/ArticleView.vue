@@ -13,6 +13,7 @@ const props = defineProps<{
 }>();
 
 const format = useFormat();
+const { pending: consentPending } = useConsent();
 
 // No ads in editor previews; the in-article slot goes after the third paragraph.
 const ads = computed(() => !props.preview);
@@ -145,7 +146,7 @@ onBeforeUnmount(() => observer?.disconnect());
 
             <footer class="mx-auto mt-10 max-w-3xl space-y-6">
                 <div v-if="article.tags.length" class="flex flex-wrap items-center gap-2">
-                    <span class="mr-1 text-sm font-semibold text-muted">{{ $t('article.tags') }}</span>
+                    <span class="me-1 text-sm font-semibold text-muted">{{ $t('article.tags') }}</span>
                     <NuxtLink
                         v-for="tag in article.tags"
                         :key="tag.id"
@@ -174,7 +175,7 @@ onBeforeUnmount(() => observer?.disconnect());
             leave-to-class="translate-y-full"
         >
             <div
-                v-if="showFloating"
+                v-if="showFloating && !consentPending"
                 class="fixed inset-x-0 bottom-0 z-30 flex justify-center border-t border-rule bg-paper/95 px-4 py-2 backdrop-blur md:hidden"
                 data-test="share-floating"
             >

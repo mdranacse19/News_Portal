@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useFormGuard } from '@/composables/useUnsavedChanges';
 import { useForm } from '@inertiajs/vue3';
 import InputText from 'primevue/inputtext';
 import ToggleSwitch from 'primevue/toggleswitch';
@@ -21,6 +22,8 @@ function submit(): void {
         gtm_id: data.gtm_id?.trim().toUpperCase() || null,
     })).put(update('analytics').url, { preserveScroll: true });
 }
+
+useFormGuard(form);
 </script>
 
 <template>
@@ -38,6 +41,7 @@ function submit(): void {
                 input-id="ga4_id"
                 :error="form.errors.ga4_id"
                 hint="Looks like G-XXXXXXXXXX."
+                help="In Google Analytics open Admin → Data streams, choose your website stream and copy the Measurement ID."
             >
                 <InputText
                     id="ga4_id"
@@ -51,6 +55,7 @@ function submit(): void {
                 input-id="gtm_id"
                 :error="form.errors.gtm_id"
                 hint="Optional. Looks like GTM-XXXXXXX."
+                help="Only if your marketing team uses Google Tag Manager: it is shown at the top of the Tag Manager workspace. Leave empty otherwise."
             >
                 <InputText
                     id="gtm_id"

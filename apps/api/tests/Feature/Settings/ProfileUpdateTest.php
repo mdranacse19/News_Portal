@@ -3,6 +3,7 @@
 namespace Tests\Feature\Settings;
 
 use App\Models\User;
+use App\Services\RoleService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -120,6 +121,26 @@ class ProfileUpdateTest extends TestCase
 
         $this->assertGuest();
         $this->assertSoftDeleted($user);
+    }
+
+    public function test_the_only_admin_cannot_delete_their_account()
+    {
+        $admin = User::factory()->withRole(RoleService::ADMIN)->create();
+
+        $this->actingAs($admin)
+            ->from(route('profile.edit'))
+            ->delete(route('profile.destroy'), ['password' => 'password'])
+            ->assertSessionHasErrors('password');
+
+        $this->assertNotSoftDeleted($admin);
+
+        User::factory()->withRole(RoleService::ADMIN)->create();
+
+        $this->actingAs($admin)
+            ->delete(route('profile.destroy'), ['password' => 'password'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSoftDeleted($admin);
     }
 
     public function test_correct_password_must_be_provided_to_delete_account()

@@ -14,6 +14,7 @@ import { hasPermission } from '@/lib/authorization';
 import { dashboard } from '@/routes';
 import { create, destroy, edit, index } from '@/routes/roles';
 import type { Paginated } from '@/types/pagination';
+import EmptyState from '@/components/content/EmptyState.vue';
 
 defineOptions({
     layout: {
@@ -59,8 +60,8 @@ function remove(role: RoleRow): void {
 <template>
     <Head title="Roles & Permissions" />
 
-    <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
-        <div class="flex flex-wrap items-start justify-between gap-4">
+    <div class="admin-page">
+        <div class="admin-page__header">
             <Heading
                 title="Roles & Permissions"
                 description="Newsroom roles and what each one may do."
@@ -93,7 +94,13 @@ function remove(role: RoleRow): void {
                             />
                         </IconField>
                     </template>
-                    <template #empty>No roles found.</template>
+                    <template #empty>
+                        <EmptyState
+                            icon="pi-shield"
+                            title="No roles match"
+                            text="Clear the search to see every role."
+                        />
+                    </template>
 
                     <Column field="name" header="Role">
                         <template #body="{ data }">

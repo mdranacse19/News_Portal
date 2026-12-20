@@ -57,6 +57,8 @@ class ArticleRequest extends FormRequest
                 },
             ],
             'video_media_id' => ['nullable', 'integer', Rule::exists('media_files', 'id')->where('type', MediaType::VIDEO->value)],
+            'review_note' => ['nullable', 'string', 'max:2000'],
+            'apply_pending' => ['nullable', 'boolean'],
             ...$this->translationRules([
                 'title' => ['string', 'max:255'],
                 'kicker' => ['string', 'max:80'],
@@ -74,6 +76,14 @@ class ArticleRequest extends FormRequest
     public function attributes(): array
     {
         return $this->translationAttributes('title', 'Headline');
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return $this->translationMessages('title', 'Headline');
     }
 
     /**

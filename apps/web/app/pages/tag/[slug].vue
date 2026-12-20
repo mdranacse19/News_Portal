@@ -14,6 +14,7 @@ const { data, error } = await useApiData<TagResponse>(
 );
 
 throwIfFailed(error);
+await redirectIfMoved(data.value?.data.alternates);
 useApiSeo(() => data.value?.meta.seo);
 setAlternates(() => data.value?.data.alternates);
 </script>

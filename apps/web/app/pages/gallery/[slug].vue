@@ -12,6 +12,7 @@ const { data, error } = await useApiData<GalleryResponse>(
 );
 
 throwIfFailed(error);
+await redirectIfMoved(data.value?.data.alternates);
 
 const seo = computed(() => data.value?.meta.seo);
 
@@ -50,7 +51,7 @@ const open = ref<number | null>(null);
             <li v-for="(item, position) in photos" :key="item.id">
                 <button
                     type="button"
-                    class="group block w-full text-left"
+                    class="group block w-full text-start"
                     :aria-label="`${$t('gallery.open')}: ${item.caption ?? item.image?.alt ?? position + 1}`"
                     @click="open = position"
                 >

@@ -37,7 +37,7 @@ class PublicCacheWarmer
     {
         $targets = [['site', []], ['sitemap', []], ['sitemap/pages', []], ['sitemap/articles', ['page' => '1']], ['sitemap/news', []]];
 
-        foreach (Locales::all() as $locale) {
+        foreach (Locales::public() as $locale) {
             $targets[] = ['home', ['locale' => $locale]];
             $targets[] = ['categories', ['locale' => $locale]];
         }

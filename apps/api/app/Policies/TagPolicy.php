@@ -26,4 +26,9 @@ class TagPolicy
     {
         return $actor->can('tag_delete');
     }
+
+    public function restore(User $actor, Tag $tag): bool
+    {
+        return $actor->can('tag_delete');
+    }
 }

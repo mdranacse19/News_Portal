@@ -175,7 +175,7 @@ function resetDefaults(): void {
     confirm.require({
         header: 'Back to server defaults?',
         message:
-            'Your saved settings are forgotten and the values from the server configuration (.env) are used. Saved API keys are kept.',
+            'Your saved settings are forgotten and the values your hosting setup provides are used. Saved API keys are kept.',
         icon: 'pi pi-undo',
         acceptLabel: 'Reset',
         rejectLabel: 'Cancel',
@@ -297,10 +297,8 @@ const number = (value: number): string => value.toLocaleString();
         </div>
 
         <Message v-if="locked" severity="warn" :closable="false">
-            This site is locked to its server configuration
-            (<code>AI_ASSISTANT_LOCK_ENV=true</code>). Everything here is
-            read-only, and only the values in the <code>.env</code> file are
-            used.
+            Your developer has locked these settings to the hosting setup, so
+            everything here is read-only. Ask them if something needs to change.
         </Message>
 
         <section class="admin-panel">
@@ -369,14 +367,15 @@ const number = (value: number): string => value.toLocaleString();
                     <Tag
                         v-else-if="row.source === 'env'"
                         severity="info"
-                        :value="`From .env  ••••${row.hint}`"
+                        :value="`Set by hosting  ••••${row.hint}`"
                     />
                     <Tag v-else severity="secondary" value="No key" />
                     <span
                         v-if="row.source === 'env'"
                         class="text-xs text-muted-foreground"
                     >
-                        Saving a key here takes priority over the .env one.
+                        Saving a key here replaces the one from the hosting
+                        setup.
                     </span>
                     <div v-if="!locked" class="ml-auto flex gap-2">
                         <Button
@@ -786,9 +785,9 @@ const number = (value: number): string => value.toLocaleString();
     >
         <form class="space-y-4" @submit.prevent="submitRemove">
             <p class="text-sm text-muted-foreground">
-                The saved key is deleted. If the server's .env file has a key
-                for this provider, that one is used again; otherwise the
-                assistant stops working for this provider.
+                The saved key is deleted. If your hosting setup has a key for
+                this provider, that one is used again; otherwise the assistant
+                stops working for this provider.
             </p>
             <FormField
                 label="Your password"

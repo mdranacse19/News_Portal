@@ -59,7 +59,7 @@ class ArticleController extends ApiController
     public function show(Request $request, string $slug, ArticleFeed $feed): JsonResponse
     {
         $locale = $this->locale($request);
-        $id = Article::query()->published()->whereTranslatedSlug($slug, $locale)->firstOrFail(['id'])->id;
+        $id = Article::query()->published()->whereCurrentOrOldSlug($slug, $locale)->firstOrFail(['id'])->id;
 
         return $this->cached([PublicCache::article($id)], 'article', [$id, $locale], function () use ($id, $locale, $feed, $request): array {
             $article = Article::query()->with(ArticleResource::RELATIONS)->findOrFail($id);

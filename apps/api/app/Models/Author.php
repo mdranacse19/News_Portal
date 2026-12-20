@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * @property int $id
@@ -24,6 +25,8 @@ class Author extends Model
 
     /** @use HasTranslations<AuthorTranslation> */
     use HasTranslations;
+
+    use SoftDeletes;
 
     /** Social profiles an author may link to. */
     public const SOCIAL_NETWORKS = ['facebook', 'x', 'youtube', 'linkedin', 'website'];

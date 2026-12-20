@@ -100,6 +100,25 @@ test('categories with subcategories or articles cannot be deleted', function () 
     expect(Category::query()->count())->toBe(3);
 });
 
+test('deleting a category with stories can move them to another category first', function () {
+    $editor = makeUser(RoleService::EDITOR);
+    $old = Category::factory()->create();
+    $target = Category::factory()->create();
+    $articles = Article::factory()->count(2)->create(['category_id' => $old->id]);
+
+    $this->actingAs($editor)
+        ->delete(route('categories.destroy', $old), ['move_to' => $old->id])
+        ->assertInertiaFlash('toast.type', 'error');
+
+    $this->actingAs($editor)
+        ->delete(route('categories.destroy', $old), ['move_to' => $target->id])
+        ->assertInertiaFlash('toast.type', 'success');
+
+    $this->assertSoftDeleted($old);
+    expect($articles->map(fn (Article $article) => $article->refresh()->category_id)->unique()->all())
+        ->toBe([$target->id]);
+});
+
 test('deleted categories go to trash and can be restored', function () {
     $editor = makeUser(RoleService::EDITOR);
     $parent = Category::factory()->create();
@@ -201,11 +220,17 @@ test('an author photo must be an image and a user links to one author', function
         ->assertSessionHasErrors(['user_id', 'photo_media_id', 'social.x']);
 });
 
-test('deleting an author keeps their articles', function () {
-    $author = Author::factory()->create();
+test('deleting an author keeps their articles and restoring brings the byline back', function () {
+    $author = Author::factory()->create(['user_id' => makeUser()->id]);
     $article = Article::factory()->create(['author_id' => $author->id]);
+    $editor = makeUser(RoleService::EDITOR);
 
-    $this->actingAs(makeUser(RoleService::EDITOR))->delete(route('authors.destroy', $author))->assertRedirect();
+    $this->actingAs($editor)->delete(route('authors.destroy', $author))->assertRedirect();
 
-    expect($article->refresh()->author_id)->toBeNull();
+    expect($article->refresh()->author)->toBeNull()
+        ->and($author->refresh()->user_id)->toBeNull();
+
+    $this->actingAs($editor)->post(route('authors.restore', $author->id))->assertRedirect();
+
+    expect($article->refresh()->author?->id)->toBe($author->id);
 });

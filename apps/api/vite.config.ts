@@ -12,8 +12,18 @@ export default defineConfig({
             input: ['resources/css/app.css', 'resources/js/app.ts'],
             refresh: true,
             fonts: [
-                bunny('Instrument Sans', {
-                    weights: [400, 500, 600],
+                bunny('Inter', {
+                    weights: [400, 500, 600, 700],
+                    preload: [{ weight: 400 }, { weight: 600 }],
+                }),
+                bunny('Hind Siliguri', {
+                    weights: [400, 500, 600, 700],
+                    subsets: ['bengali', 'latin'],
+                    preload: false,
+                }),
+                bunny('Source Serif 4', {
+                    weights: [600, 700],
+                    preload: false,
                 }),
             ],
         }),
@@ -32,6 +42,10 @@ export default defineConfig({
         }),
     ]),
     server: {
+        // Inertia's dev SSR writes <link> tags from Vite's reported URL; with the
+        // default host that is "localhost", which may resolve to IPv6 while the
+        // server listens on IPv4, so CSS imported from JS (toasts, icons) fails.
+        host: '127.0.0.1',
         watch: {
             ignored: [
                 '**/.agents/**',

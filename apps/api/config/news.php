@@ -7,8 +7,9 @@ return [
     | Content locales
     |--------------------------------------------------------------------------
     |
-    | Locales editors can write content in. The first entry is the default
-    | public locale (Bengali) and is used when a translation is missing.
+    | Seed values and fallback only. Languages are managed in Administration →
+    | Languages (the `languages` table); these apply on a fresh install and
+    | whenever that table is unavailable.
     |
     */
 
@@ -37,6 +38,18 @@ return [
     */
 
     'frontend_url' => rtrim((string) env('FRONTEND_URL', 'http://localhost:3000'), '/'),
+
+    // Ask the public site to drop its cached pages after content changes
+    // (needs PUBLIC_API_SERVER_KEY, shared with Nuxt as NUXT_API_SERVER_KEY).
+    'frontend_purge' => (bool) env('FRONTEND_CACHE_PURGE', true),
+
+    // Optional build/deploy hook (Vercel, Netlify, CI webhook) called when the
+    // public language list changes, because Nuxt builds locale routes at build time.
+    'frontend_deploy_hook' => env('FRONTEND_DEPLOY_HOOK'),
+
+    // Built-in public-site message files ({locale}.json), the baseline that
+    // Administration → Languages → Interface text overrides.
+    'interface_source_path' => env('INTERFACE_SOURCE_PATH', base_path('../web/i18n/locales')),
 
     'contact_notify_email' => env('CONTACT_NOTIFY_EMAIL'),
 

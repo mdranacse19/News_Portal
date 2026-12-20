@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { useForm } from '@inertiajs/vue3';
+import { useFormGuard } from '@/composables/useUnsavedChanges';
+import { useForm, usePage } from '@inertiajs/vue3';
 import InputText from 'primevue/inputtext';
+import { computed } from 'vue';
 import FormField from '@/components/content/FormField.vue';
 import SettingsPanel from '@/components/settings/SettingsPanel.vue';
 import { update } from '@/routes/site-settings';
@@ -11,11 +13,34 @@ const props = defineProps<{
     editable: boolean;
 }>();
 
-const form = useForm({ ...props.initial });
+const page = usePage();
+const locales = computed(() => page.props.content.locales);
+const localeNames = computed(() => page.props.content.localeNames);
+
+const form = useForm({
+    ...props.initial,
+    support_hours_localized: Object.fromEntries(
+        page.props.content.locales.map((locale) => [
+            locale,
+            props.initial.support_hours_localized?.[locale] ??
+                (locale === page.props.content.defaultLocale
+                    ? props.initial.support_hours
+                    : null),
+        ]),
+    ),
+});
 
 function submit(): void {
-    form.put(update('general').url, { preserveScroll: true });
+    form.transform((data) => ({
+        ...data,
+        support_hours:
+            data.support_hours_localized[page.props.content.defaultLocale] ||
+            Object.values(data.support_hours_localized).find(Boolean) ||
+            null,
+    })).put(update('general').url, { preserveScroll: true });
 }
+
+useFormGuard(form);
 </script>
 
 <template>
@@ -55,15 +80,22 @@ function submit(): void {
         </div>
         <div class="grid gap-4 md:grid-cols-2">
             <FormField
-                label="Support hours"
-                input-id="support_hours"
-                :error="form.errors.support_hours"
-                hint="Shown on the contact page, e.g. Sat–Thu, 9am–6pm."
+                v-for="locale in locales"
+                :key="locale"
+                :label="`Opening hours (${localeNames[locale] ?? locale})`"
+                :input-id="`support_hours-${locale}`"
+                :error="
+                    (form.errors as Record<string, string | undefined>)[
+                        `support_hours_localized.${locale}`
+                    ]
+                "
+                hint="Shown on the Contact page in this language, e.g. Sat–Thu, 9am–6pm."
             >
                 <InputText
-                    id="support_hours"
-                    v-model="form.support_hours"
+                    :id="`support_hours-${locale}`"
+                    v-model="form.support_hours_localized[locale]"
                     class="w-full"
+                    :lang="locale"
                 />
             </FormField>
             <FormField

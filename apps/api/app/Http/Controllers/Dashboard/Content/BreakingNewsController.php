@@ -8,6 +8,7 @@ use App\Models\BreakingNews;
 use App\Models\BreakingNewsTranslation;
 use App\Models\User;
 use App\Support\AppearanceSettings;
+use App\Support\InterfaceCatalog;
 use App\Support\Locales;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -85,6 +86,7 @@ class BreakingNewsController extends Controller
                 ['value' => 'live', 'label' => 'Live Coverage'],
             ],
             'tickerSettings' => AppearanceSettings::group('breaking'),
+            'previewText' => app(InterfaceCatalog::class)->previewText(),
             'can' => [
                 'create' => $actor->can('breaking_news_create'),
                 'update' => $actor->can('breaking_news_update'),
@@ -127,7 +129,7 @@ class BreakingNewsController extends Controller
 
         /** @var User $actor */
         $actor = $request->user();
-        [$attributes, $translations] = $this->validated($request, $breakingNews->id);
+        [$attributes, $translations] = $this->validated($request, $breakingNews);
         $previousArticleId = $breakingNews->article_id;
 
         DB::transaction(function () use ($breakingNews, $attributes, $translations, $actor, $previousArticleId): void {
@@ -268,8 +270,10 @@ class BreakingNewsController extends Controller
     /**
      * @return array{0: array<string, mixed>, 1: array<string, array{headline: string|null}>}
      */
-    private function validated(Request $request, ?int $ignoreId = null): array
+    private function validated(Request $request, ?BreakingNews $existing = null): array
     {
+        $ignoreId = $existing?->id;
+
         $rules = [
             'article_id' => [
                 'nullable',
@@ -281,7 +285,8 @@ class BreakingNewsController extends Controller
             'external_url' => ['nullable', 'string', 'max:500', 'regex:/^(\/|https:\/\/)/'],
             'open_in_new_tab' => ['boolean'],
             'is_active' => ['boolean'],
-            'ttl_hours' => ['nullable', 'integer', 'min:0', 'max:168'],
+            // -1 keeps the current expiry when editing an alert.
+            'ttl_hours' => ['nullable', 'integer', 'min:-1', 'max:168'],
             'expires_at' => ['nullable', 'date'],
             'headlines' => ['nullable', 'array'],
         ];
@@ -312,11 +317,14 @@ class BreakingNewsController extends Controller
         }
 
         $expiresAt = null;
+        $ttl = isset($data['ttl_hours']) ? (int) $data['ttl_hours'] : null;
 
         if (! empty($data['expires_at'])) {
             $expiresAt = Date::parse((string) $data['expires_at']);
-        } elseif (isset($data['ttl_hours']) && (int) $data['ttl_hours'] > 0) {
-            $expiresAt = now()->addHours((int) $data['ttl_hours']);
+        } elseif ($ttl === -1 && $existing !== null) {
+            $expiresAt = $existing->expires_at;
+        } elseif ($ttl !== null && $ttl > 0) {
+            $expiresAt = now()->addHours($ttl);
         }
 
         return [
@@ -326,7 +334,7 @@ class BreakingNewsController extends Controller
                 'external_url' => $articleId === null ? ($data['external_url'] ?? null) : null,
                 'open_in_new_tab' => $articleId === null && $request->boolean('open_in_new_tab'),
                 'is_active' => $request->boolean('is_active', true),
-                'starts_at' => now(),
+                'starts_at' => $existing->starts_at ?? now(),
                 'expires_at' => $expiresAt,
             ],
             $translations,

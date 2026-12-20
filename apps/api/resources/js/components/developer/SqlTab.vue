@@ -324,7 +324,7 @@ onMounted(loadTables);
                         {{ t(':count row(s)', { count: result.row_count }) }}
                         <span
                             v-if="result.truncated"
-                            class="font-semibold text-amber-600"
+                            class="font-semibold text-warning"
                             >·
                             {{
                                 t('limited to :max rows', {

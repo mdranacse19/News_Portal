@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useFormGuard } from '@/composables/useUnsavedChanges';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { Eye, LayoutTemplate, Palette, Plus, Trash2 } from '@lucide/vue';
 import Button from 'primevue/button';
@@ -15,12 +16,19 @@ import ToggleSwitch from 'primevue/toggleswitch';
 import { computed, ref } from 'vue';
 import FormField from '@/components/content/FormField.vue';
 import Heading from '@/components/Heading.vue';
+import LoaderSettingsPanel from '@/components/loader/LoaderSettingsPanel.vue';
 import MediaField from '@/components/media/MediaField.vue';
 import { clone } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import appearanceRoutes from '@/routes/appearance';
 import { index as homepageIndex } from '@/routes/homepage';
-import type { MediaItem, Option } from '@/types/content';
+import type {
+    LoaderMode,
+    MediaItem,
+    Option,
+    PreviewText,
+    SpinnerStyle,
+} from '@/types/content';
 
 defineOptions({
     layout: {
@@ -71,6 +79,14 @@ type HomepageValues = {
     show_trending_strip: boolean;
 };
 
+type LoaderValues = {
+    public_mode: LoaderMode;
+    public_top_bar: boolean;
+    admin_mode: LoaderMode;
+    admin_top_bar: boolean;
+    spinner_style: SpinnerStyle;
+};
+
 type ColorPreset = {
     key: string;
     label: string;
@@ -84,10 +100,12 @@ const props = defineProps<{
         theme: ThemeValues;
         navigation: NavigationValues;
         homepage: HomepageValues;
+        loader: LoaderValues;
     };
     presets: ColorPreset[];
     featuredArticles: Option[];
     menuCategories: { id: number; name: string; color: string | null }[];
+    previewText: PreviewText;
     editable: boolean;
 }>();
 
@@ -95,6 +113,16 @@ const page = usePage();
 const locales = computed(() => page.props.content.locales);
 const localeNames = computed(() => page.props.content.localeNames);
 const previewLang = ref<string>(page.props.content.defaultLocale);
+const languageSwitchPreview = computed(() =>
+    page.props.content.languages
+        .filter((language) => language.status === 'active')
+        .map((language) =>
+            language.code === previewLang.value
+                ? language.name
+                : language.code.toUpperCase(),
+        )
+        .join(' / '),
+);
 
 const themeForm = useForm(clone(props.values.theme));
 const navForm = useForm(clone(props.values.navigation));
@@ -158,15 +186,15 @@ function removeLink(list: CustomLinkItem[], item: CustomLinkItem): void {
 const previewSiteName = computed(
     () =>
         themeForm.site_name[previewLang.value] ||
-        (previewLang.value === 'bn' ? 'নিউজ পোর্টাল' : 'News Portal'),
+        props.previewText[previewLang.value]?.site_name ||
+        '',
 );
 
 const previewTagline = computed(
     () =>
         themeForm.tagline[previewLang.value] ||
-        (previewLang.value === 'bn'
-            ? 'সত্য, নিরপেক্ষ, সবার আগে'
-            : 'Truthful, impartial, first'),
+        props.previewText[previewLang.value]?.tagline ||
+        '',
 );
 
 function formError(
@@ -175,16 +203,18 @@ function formError(
 ): string | undefined {
     return errors[key];
 }
+
+useFormGuard(themeForm, navForm, homeForm);
 </script>
 
 <template>
     <Head title="Appearance Studio" />
 
-    <div class="flex flex-1 flex-col gap-5 p-4 md:p-6">
-        <div class="flex flex-wrap items-start justify-between gap-4">
+    <div class="admin-page">
+        <div class="admin-page__header">
             <Heading
-                title="Appearance & Storefront Studio"
-                description="Customize public branding, theme colors, masthead navigation, footer columns, and above-the-fold hero layout without modifying source code."
+                title="Appearance Studio"
+                description="How the public website looks: logo and colours, the menu and footer, and the top story area of the homepage. The rows of stories below it are set in Homepage Layout."
             />
             <Link
                 :href="homepageIndex()"
@@ -206,7 +236,10 @@ function formError(
                             <i class="pi pi-compass mr-2" />Header &amp; Footer
                         </Tab>
                         <Tab value="homepage">
-                            <i class="pi pi-th-large mr-2" />Homepage Hero
+                            <i class="pi pi-th-large mr-2" />Homepage top
+                        </Tab>
+                        <Tab value="loader">
+                            <i class="pi pi-spinner mr-2" />Loading
                         </Tab>
                     </TabList>
 
@@ -221,12 +254,10 @@ function formError(
                                         <Palette class="size-4" />
                                     </span>
                                     <div>
-                                        <h2>
-                                            Brand identity &amp; color tokens
-                                        </h2>
+                                        <h2>Brand and colours</h2>
                                         <p>
-                                            Applied across the Nuxt public
-                                            header, buttons, rules, and badges.
+                                            Used on the public website’s header,
+                                            buttons, dividers and badges.
                                         </p>
                                     </div>
                                 </header>
@@ -391,7 +422,7 @@ function formError(
                                             :error="
                                                 themeForm.errors.logo_light_id
                                             "
-                                            hint="Transparent PNG/SVG/WebP."
+                                            hint="PNG, JPG or WebP (stored as WebP)."
                                         >
                                             <MediaField
                                                 v-model="
@@ -455,9 +486,7 @@ function formError(
                                                 "
                                                 :disabled="!editable"
                                                 :placeholder="
-                                                    loc === 'bn'
-                                                        ? 'নিউজ পোর্টাল'
-                                                        : 'News Portal'
+                                                    previewText[loc]?.site_name
                                                 "
                                                 class="w-full"
                                             />
@@ -477,9 +506,7 @@ function formError(
                                                 v-model="themeForm.tagline[loc]"
                                                 :disabled="!editable"
                                                 :placeholder="
-                                                    loc === 'bn'
-                                                        ? 'সত্য, নিরপেক্ষ, সবার আগে'
-                                                        : 'Truthful, impartial, first'
+                                                    previewText[loc]?.tagline
                                                 "
                                                 class="w-full"
                                             />
@@ -534,7 +561,7 @@ function formError(
                                         />
                                     </FormField>
 
-                                    <div class="grid gap-3 sm:grid-cols-3">
+                                    <div class="grid gap-3 sm:grid-cols-2">
                                         <label
                                             class="flex items-center gap-2.5 rounded-lg border border-border p-3 text-xs font-medium"
                                         >
@@ -552,20 +579,9 @@ function formError(
                                                 :disabled="!editable"
                                             />
                                             <span
-                                                >Top date &amp; edition
-                                                strip</span
+                                                >Show today's date above the
+                                                logo</span
                                             >
-                                        </label>
-                                        <label
-                                            class="flex items-center gap-2.5 rounded-lg border border-border p-3 text-xs font-medium"
-                                        >
-                                            <ToggleSwitch
-                                                v-model="
-                                                    navForm.show_trending_bar
-                                                "
-                                                :disabled="!editable"
-                                            />
-                                            <span>Quick links strip</span>
                                         </label>
                                     </div>
 
@@ -574,8 +590,9 @@ function formError(
                                             class="flex items-center justify-between"
                                         >
                                             <span class="text-xs font-semibold"
-                                                >Custom header utility
-                                                links</span
+                                                >Links in the top strip (shown
+                                                above the logo when you add
+                                                any)</span
                                             >
                                             <Button
                                                 v-if="editable"
@@ -768,20 +785,18 @@ function formError(
                             >
                                 <header class="admin-panel__head">
                                     <div>
-                                        <h2>
-                                            Above-the-fold hero &amp; section
-                                            visibility
-                                        </h2>
+                                        <h2>Top story area</h2>
                                         <p>
-                                            Configure the lead story showcase
-                                            and automatic homepage modules.
+                                            The first thing readers see on the
+                                            homepage: the lead story layout and
+                                            the Most read and Latest lists.
                                         </p>
                                     </div>
                                 </header>
 
                                 <div class="admin-panel__body space-y-5">
                                     <FormField
-                                        label="Hero lead layout"
+                                        label="Top story layout"
                                         input-id="hero_layout"
                                         :error="homeForm.errors.hero_layout"
                                     >
@@ -860,12 +875,19 @@ function formError(
                                 >
                                     <Button
                                         type="submit"
-                                        label="Save homepage hero"
+                                        label="Save top story area"
                                         icon="pi pi-check"
                                         :loading="homeForm.processing"
                                     />
                                 </footer>
                             </form>
+                        </TabPanel>
+
+                        <TabPanel value="loader">
+                            <LoaderSettingsPanel
+                                :values="values.loader"
+                                :editable="editable"
+                            />
                         </TabPanel>
                     </TabPanels>
                 </Tabs>
@@ -948,7 +970,7 @@ function formError(
                         </div>
                         <span
                             class="rounded border border-gray-200 px-2 py-0.5 text-[10px] font-semibold text-gray-600"
-                            >বাংলা / EN</span
+                            >{{ languageSwitchPreview }}</span
                         >
                     </div>
 
@@ -961,7 +983,9 @@ function formError(
                                 borderColor: themeForm.brand_color,
                                 color: themeForm.brand_color,
                             }"
-                            >{{ previewLang === 'bn' ? 'প্রচ্ছদ' : 'Home' }}</span
+                            >{{
+                                previewText[previewLang]?.home ?? 'Home'
+                            }}</span
                         >
                         <span
                             v-for="cat in menuCategories.slice(0, 5)"
@@ -980,7 +1004,9 @@ function formError(
                             class="py-0.2 bg-white px-1.5 text-[10px] font-bold uppercase"
                             :style="{ color: themeForm.brand_color }"
                         >
-                            {{ previewLang === 'bn' ? 'ব্রেকিং' : 'BREAKING' }}
+                            {{
+                                previewText[previewLang]?.breaking ?? 'Breaking'
+                            }}
                         </span>
                         <span class="truncate"
                             >Live breaking news bar adapts to your brand

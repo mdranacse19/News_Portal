@@ -16,7 +16,11 @@ use App\Models\Gallery;
 use App\Models\GalleryItem;
 use App\Models\GalleryTranslation;
 use App\Models\HomepageSection;
+use App\Models\InterfaceTranslation;
+use App\Models\Language;
 use App\Models\MediaFile;
+use App\Models\Page;
+use App\Models\PageTranslation;
 use App\Models\SeoDefault;
 use App\Models\Setting;
 use App\Models\Tag;
@@ -24,11 +28,14 @@ use App\Models\TagTranslation;
 use App\Models\User;
 use App\Services\Ai\AiSettings;
 use App\Services\PublicApi\PublicCache;
+use App\Support\InterfaceCatalog;
+use App\Support\LanguageRegistry;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Foundation\DevCommands;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -53,7 +60,8 @@ class AppServiceProvider extends ServiceProvider
         Gallery::class, GalleryTranslation::class, GalleryItem::class,
         Banner::class, Advertisement::class, HomepageSection::class,
         BreakingNews::class, BreakingNewsTranslation::class,
-        SeoDefault::class, Setting::class,
+        Page::class, PageTranslation::class,
+        SeoDefault::class, Setting::class, Language::class, InterfaceTranslation::class,
     ];
 
     /**
@@ -61,7 +69,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->scoped(LanguageRegistry::class);
+        $this->app->scoped(InterfaceCatalog::class);
     }
 
     /**
@@ -73,6 +82,16 @@ class AppServiceProvider extends ServiceProvider
         $this->configureAuthorization();
         $this->configureRateLimiting();
         $this->configurePublicCachePurging();
+
+        // `composer dev` runs these next to the server: without the scheduler,
+        // scheduled stories never go live and the cache is never warmed.
+        DevCommands::artisan('schedule:work', 'scheduler');
+
+        // Horizon swaps the worker for itself, but it only reads Redis queues;
+        // on any other connection queued mail would never be sent.
+        if (config('queue.default') !== 'redis') {
+            DevCommands::except('horizon');
+        }
     }
 
     /**

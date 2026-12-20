@@ -13,8 +13,6 @@ export interface NewsEntry {
     published_at: string | null;
 }
 
-const HREFLANG: Record<string, string> = { bn: 'bn-BD', en: 'en-US' };
-
 /**
  * GET from the Laravel public API on the server (internal base URL + server key).
  */
@@ -54,15 +52,17 @@ export function escapeXml(value: string): string {
 }
 
 export function urlset(entries: SitemapEntry[]): string {
+    const hreflang = Object.fromEntries(siteLanguages().map((language) => [language.code, language.language]));
+    const fallback = defaultLocaleCode();
     const urls = entries.map((entry) => {
         const alternates = Object.entries(entry.alternates);
         const links = alternates.length > 1
             ? [
                   ...alternates.map(
                       ([locale, path]) =>
-                          `<xhtml:link rel="alternate" hreflang="${HREFLANG[locale] ?? locale}" href="${escapeXml(absoluteUrl(path))}"/>`,
+                          `<xhtml:link rel="alternate" hreflang="${hreflang[locale] ?? locale}" href="${escapeXml(absoluteUrl(path))}"/>`,
                   ),
-                  `<xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(absoluteUrl(entry.alternates.bn ?? alternates[0]![1]))}"/>`,
+                  `<xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(absoluteUrl(entry.alternates[fallback] ?? alternates[0]![1]))}"/>`,
               ]
             : [];
 

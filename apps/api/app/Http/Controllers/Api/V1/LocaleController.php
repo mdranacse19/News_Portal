@@ -10,12 +10,7 @@ class LocaleController extends ApiController
     public function index(): JsonResponse
     {
         return $this->json([
-            'data' => array_map(fn (string $locale) => [
-                'code' => $locale,
-                'name' => Locales::name($locale),
-                'language' => Locales::language($locale),
-                'is_default' => $locale === Locales::default(),
-            ], Locales::all()),
+            'data' => Locales::payload(Locales::public()),
             'meta' => ['default' => Locales::default()],
         ]);
     }

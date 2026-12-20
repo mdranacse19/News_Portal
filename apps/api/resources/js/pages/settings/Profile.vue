@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { Form, Head, usePage } from '@inertiajs/vue3';
+import { Form, Head, router, usePage } from '@inertiajs/vue3';
 import { Link } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import ToggleSwitch from 'primevue/toggleswitch';
+import { computed, ref } from 'vue';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import DeleteUser from '@/components/DeleteUser.vue';
 import Heading from '@/components/Heading.vue';
@@ -9,7 +10,7 @@ import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { edit } from '@/routes/profile';
+import { edit, notifications } from '@/routes/profile';
 import { send } from '@/routes/verification';
 
 defineOptions({
@@ -25,6 +26,22 @@ defineOptions({
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
+const emailNotifications = computed(
+    () => user.value.email_notifications !== false,
+);
+const savingNotifications = ref(false);
+
+function saveNotifications(value: boolean): void {
+    router.patch(
+        notifications().url,
+        { email_notifications: value },
+        {
+            preserveScroll: true,
+            onStart: () => (savingNotifications.value = true),
+            onFinish: () => (savingNotifications.value = false),
+        },
+    );
+}
 </script>
 
 <template>
@@ -71,6 +88,13 @@ const user = computed(() => page.props.auth.user);
                     placeholder="Email address"
                 />
                 <InputError class="mt-2" :message="errors.email" />
+                <p
+                    v-if="page.props.mustVerifyEmail"
+                    class="text-xs text-muted-foreground"
+                >
+                    If you change it, we email a confirmation link to the new
+                    address. You can't use the dashboard until you click it.
+                </p>
             </div>
 
             <div v-if="page.props.mustVerifyEmail && !user.email_verified_at">
@@ -99,6 +123,22 @@ const user = computed(() => page.props.auth.user);
                 >
             </div>
         </Form>
+    </div>
+
+    <div class="flex flex-col space-y-4">
+        <Heading
+            variant="small"
+            title="Notifications"
+            description="Story updates (sent for review, sent back, approved, published, notes) always appear under the bell in the top bar."
+        />
+        <label class="flex items-center gap-3 text-sm">
+            <ToggleSwitch
+                :model-value="emailNotifications"
+                :disabled="savingNotifications"
+                @update:model-value="saveNotifications"
+            />
+            Also email me about story updates
+        </label>
     </div>
 
     <DeleteUser />
